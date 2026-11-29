@@ -1,5 +1,5 @@
 const API_BASE =
-  "https://wishlist.kotaaaaaaaa12.workers.dev";
+  "https://wishlist.what-the-fuck.men";
 
 const TOKEN_KEY =
   "amazon-wishlist-sync-token";
@@ -648,11 +648,16 @@ function readAmazonProductDocument(doc, expectedAsin, rendered = false, includeD
     return { validProduct: false, diagnostics, error: "The loaded product ASIN does not match the shared product." };
   }
   const canonicalUrl = doc.querySelector('link[rel="canonical"]')?.getAttribute("href") || "";
-  const canonicalAsin = canonicalUrl.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i)?.[1];
-  if (canonicalAsin && canonicalAsin.toUpperCase() !== expectedAsin) {
-    return { validProduct: false, diagnostics, error: "The canonical product ASIN does not match the shared product." };
-  }
-  const identityMatches = [pageAsin, locationAsin, canonicalAsin].some(value => value?.toUpperCase() === expectedAsin);
+  const canonicalAsin = canonicalUrl.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/([A-Z0-9]{10})/i)?.[1] || null;
+
+  diagnostics.canonicalUrl = canonicalUrl || null;
+  diagnostics.canonicalAsin = canonicalAsin;
+  diagnostics.canonicalMismatch = Boolean(
+    canonicalAsin && canonicalAsin.toUpperCase() !== expectedAsin
+  );
+  const identityMatches = [pageAsin, locationAsin, canonicalAsin].some(
+    value => value?.toUpperCase() === expectedAsin
+  );
   diagnostics.identityMatches = identityMatches;
   if (!title && identityMatches && !diagnostics.captchaFound) {
     const documentTitle = doc.title || "";
