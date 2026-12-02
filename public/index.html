@@ -6,8 +6,8 @@
     name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#e9edf6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0d16" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Wishlist">
@@ -19,6 +19,18 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="lensFilter" x="0%" y="0%" width="100%" height="100%" filterUnits="objectBoundingBox">
+        <feComponentTransfer in="SourceAlpha" result="alpha">
+          <feFuncA type="identity" />
+        </feComponentTransfer>
+        <feGaussianBlur in="alpha" stdDeviation="50" result="blur" />
+        <feDisplacementMap in="SourceGraphic" in2="blur" scale="50" xChannelSelector="A" yChannelSelector="A" />
+      </filter>
+    </defs>
+  </svg>
+  <div class="ambient" aria-hidden="true"></div>
   <div id="sticky-toolbar" class="sticky-toolbar" hidden>
     <label class="sticky-search">
       <svg viewBox="0 0 24 24" aria-hidden="true">

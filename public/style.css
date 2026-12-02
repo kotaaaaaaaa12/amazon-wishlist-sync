@@ -1,26 +1,26 @@
 :root {
   color-scheme: light;
-  --background: #fafafa;
-  --surface: #ffffff;
-  --surface-solid: #ffffff;
-  --surface-hover: #ffffff;
-  --surface-secondary: #f5f5f5;
+  --background: #e9edf6;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-solid: rgba(255, 255, 255, 0.80);
+  --surface-hover: rgba(255, 255, 255, 0.72);
+  --surface-secondary: rgba(255, 255, 255, 0.45);
   --text: #111111;
-  --text-secondary: #6b6b6b;
-  --text-tertiary: #9a9a9a;
-  --border: #e6e6e6;
-  --border-strong: #d4d4d4;
+  --text-secondary: #5b5b60;
+  --text-tertiary: #8a8a90;
+  --border: rgba(255, 255, 255, 0.65);
+  --border-strong: rgba(255, 255, 255, 0.9);
   --button: #111111;
   --button-text: #ffffff;
   --accent: #ff9900;
   --drop: #16833b;
   --rise: #b1432e;
   --danger: #c1493d;
-  --shadow: none;
-  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
-  --radius-large: 12px;
-  --radius-medium: 12px;
-  --radius-small: 10px;
+  --shadow: 0 10px 30px rgba(31, 38, 76, 0.12), 0 2px 8px rgba(31, 38, 76, 0.07);
+  --shadow-dialog: 0 24px 70px rgba(15, 18, 40, 0.28), 0 4px 16px rgba(15, 18, 40, 0.12);
+  --radius-large: 22px;
+  --radius-medium: 18px;
+  --radius-small: 12px;
 
   font-family:
     -apple-system,
@@ -37,23 +37,23 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: #0a0a0a;
-    --surface: #111111;
-    --surface-solid: #111111;
-    --surface-hover: #161616;
-    --surface-secondary: rgba(255, 255, 255, 0.06);
+    --background: #0b0d16;
+    --surface: rgba(30, 32, 48, 0.55);
+    --surface-solid: rgba(26, 28, 44, 0.80);
+    --surface-hover: rgba(40, 42, 60, 0.62);
+    --surface-secondary: rgba(255, 255, 255, 0.08);
     --text: #f5f5f5;
-    --text-secondary: #a1a1a1;
-    --text-tertiary: #737373;
-    --border: rgba(255, 255, 255, 0.12);
-    --border-strong: rgba(255, 255, 255, 0.2);
+    --text-secondary: #a8a8b2;
+    --text-tertiary: #7c7c88;
+    --border: rgba(255, 255, 255, 0.16);
+    --border-strong: rgba(255, 255, 255, 0.30);
     --button: #f5f5f7;
     --button-text: #111113;
     --drop: #52c878;
     --rise: #ef8068;
     --danger: #ff857b;
-    --shadow: none;
-  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-dialog: 0 24px 70px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -61,44 +61,44 @@
    to the root + prefers-color-scheme rules above. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #fafafa;
-  --surface: #ffffff;
-  --surface-solid: #ffffff;
-  --surface-hover: #ffffff;
-  --surface-secondary: #f5f5f5;
+  --background: #e9edf6;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-solid: rgba(255, 255, 255, 0.80);
+  --surface-hover: rgba(255, 255, 255, 0.72);
+  --surface-secondary: rgba(255, 255, 255, 0.45);
   --text: #111111;
-  --text-secondary: #6b6b6b;
-  --text-tertiary: #9a9a9a;
-  --border: #e6e6e6;
-  --border-strong: #d4d4d4;
+  --text-secondary: #5b5b60;
+  --text-tertiary: #8a8a90;
+  --border: rgba(255, 255, 255, 0.65);
+  --border-strong: rgba(255, 255, 255, 0.9);
   --button: #111111;
   --button-text: #ffffff;
   --drop: #16833b;
   --rise: #b1432e;
   --danger: #c1493d;
-  --shadow: none;
-  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
+  --shadow: 0 10px 30px rgba(31, 38, 76, 0.12), 0 2px 8px rgba(31, 38, 76, 0.07);
+  --shadow-dialog: 0 24px 70px rgba(15, 18, 40, 0.28), 0 4px 16px rgba(15, 18, 40, 0.12);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --surface: #111111;
-  --surface-solid: #111111;
-  --surface-hover: #161616;
-  --surface-secondary: rgba(255, 255, 255, 0.06);
+  --background: #0b0d16;
+  --surface: rgba(30, 32, 48, 0.55);
+  --surface-solid: rgba(26, 28, 44, 0.80);
+  --surface-hover: rgba(40, 42, 60, 0.62);
+  --surface-secondary: rgba(255, 255, 255, 0.08);
   --text: #f5f5f5;
-  --text-secondary: #a1a1a1;
-  --text-tertiary: #737373;
-  --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.2);
+  --text-secondary: #a8a8b2;
+  --text-tertiary: #7c7c88;
+  --border: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.30);
   --button: #f5f5f7;
   --button-text: #111113;
   --drop: #52c878;
   --rise: #ef8068;
   --danger: #ff857b;
-  --shadow: none;
-  --shadow-dialog: 0 8px 32px rgba(0, 0, 0, 0.16);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-dialog: 0 24px 70px rgba(0, 0, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
 * {
@@ -5605,5 +5605,398 @@ body.view-mode-transitioning .item-card-actions {
 
   .budget-auto-form {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Liquid Glass (iOS 26) — restyle layer
+   Technique after CodePen "Liquid Glass Apple" by wprod (MIT):
+   each glass surface = translucent tint + backdrop blur + inset specular
+   highlights; chrome surfaces add a lens layer (::before) that runs the
+   SVG displacement filter #lensFilter (feGaussianBlur on alpha +
+   feDisplacementMap) over the blurred backdrop.
+   Layer order in this file: this block comes last, so it wins over the
+   flat theme's "box-shadow: none / transform: none" overrides.
+   The summary ticker is intentionally NOT touched here.
+   ========================================================================== */
+
+/* ---- Glass material tokens ---- */
+:root {
+  --glass-blur: blur(18px) saturate(150%);
+  --glass-blur-soft: blur(12px) saturate(140%);
+  --glass-blur-strong: blur(26px) saturate(160%);
+  --glass-specular:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.65),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 12px rgba(255, 255, 255, 0.10);
+  --glass-chrome: rgba(255, 255, 255, 0.38);
+  --glass-chrome-strong: rgba(255, 255, 255, 0.58);
+  --glass-lens: url(#lensFilter) saturate(120%) brightness(1.12);
+  --glass-hover-shadow:
+    0 16px 36px rgba(31, 38, 76, 0.16),
+    0 2px 8px rgba(31, 38, 76, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-specular:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.38),
+      inset -1px -1px 0 rgba(255, 255, 255, 0.10),
+      inset 0 0 12px rgba(255, 255, 255, 0.06);
+    --glass-chrome: rgba(28, 30, 46, 0.42);
+    --glass-chrome-strong: rgba(28, 30, 46, 0.58);
+    --glass-hover-shadow:
+      0 16px 36px rgba(0, 0, 0, 0.5),
+      0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="light"] {
+  --glass-specular:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.65),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 12px rgba(255, 255, 255, 0.10);
+  --glass-chrome: rgba(255, 255, 255, 0.38);
+  --glass-chrome-strong: rgba(255, 255, 255, 0.58);
+  --glass-hover-shadow:
+    0 16px 36px rgba(31, 38, 76, 0.16),
+    0 2px 8px rgba(31, 38, 76, 0.08);
+}
+
+:root[data-theme="dark"] {
+  --glass-specular:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.38),
+    inset -1px -1px 0 rgba(255, 255, 255, 0.10),
+    inset 0 0 12px rgba(255, 255, 255, 0.06);
+  --glass-chrome: rgba(28, 30, 46, 0.42);
+  --glass-chrome-strong: rgba(28, 30, 46, 0.58);
+  --glass-hover-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.5),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- Ambient wallpaper: soft pastel blobs (light) / deep muted (dark) ----
+   Pure CSS gradients, no external photo. The fixed .ambient layer drifts
+   very slowly (60s+), like the sample's bg-move but calmer. */
+body {
+  background:
+    linear-gradient(165deg, #e6ebf9 0%, #f3e9f8 42%, #e0f3ec 78%, #e9edf6 100%);
+}
+
+.ambient {
+  position: fixed;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 12% 10%, rgba(255, 182, 213, 0.8), transparent 70%),
+    radial-gradient(46% 42% at 88% 10%, rgba(147, 197, 255, 0.85), transparent 70%),
+    radial-gradient(40% 46% at 84% 84%, rgba(167, 243, 208, 0.75), transparent 70%),
+    radial-gradient(38% 40% at 14% 86%, rgba(196, 181, 253, 0.8), transparent 70%),
+    radial-gradient(30% 30% at 52% 46%, rgba(255, 214, 165, 0.6), transparent 70%);
+  animation: ambient-drift 60s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ambient::before,
+.ambient::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+}
+
+.ambient::before {
+  width: 44vmax;
+  height: 44vmax;
+  top: -8%;
+  right: -6%;
+  background: rgba(251, 66, 104, 0.28);
+  animation: ambient-float-a 75s ease-in-out infinite alternate;
+}
+
+.ambient::after {
+  width: 38vmax;
+  height: 38vmax;
+  bottom: -10%;
+  left: -4%;
+  background: rgba(56, 189, 248, 0.3);
+  animation: ambient-float-b 85s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift {
+  from { transform: scale(1.02) translate(-1.2%, 1%); }
+  to { transform: scale(1.07) translate(1.4%, -1.2%); }
+}
+
+@keyframes ambient-float-a {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-6vmax, 4vmax); }
+}
+
+@keyframes ambient-float-b {
+  from { transform: translate(0, 0); }
+  to { transform: translate(5vmax, -4vmax); }
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: linear-gradient(165deg, #0d1020 0%, #141129 48%, #0b1a1e 100%);
+  }
+
+  .ambient {
+    background:
+      radial-gradient(42% 38% at 12% 10%, rgba(251, 66, 104, 0.18), transparent 70%),
+      radial-gradient(46% 42% at 88% 10%, rgba(99, 102, 241, 0.32), transparent 70%),
+      radial-gradient(40% 46% at 84% 84%, rgba(45, 212, 191, 0.2), transparent 70%),
+      radial-gradient(38% 40% at 14% 86%, rgba(168, 85, 247, 0.26), transparent 70%),
+      radial-gradient(30% 30% at 52% 46%, rgba(56, 189, 248, 0.16), transparent 70%);
+  }
+
+  .ambient::before { background: rgba(99, 102, 241, 0.32); }
+  .ambient::after { background: rgba(45, 212, 191, 0.22); }
+}
+
+:root[data-theme="light"] body {
+  background:
+    linear-gradient(165deg, #e6ebf9 0%, #f3e9f8 42%, #e0f3ec 78%, #e9edf6 100%);
+}
+
+:root[data-theme="light"] .ambient {
+  background:
+    radial-gradient(42% 38% at 12% 10%, rgba(255, 182, 213, 0.8), transparent 70%),
+    radial-gradient(46% 42% at 88% 10%, rgba(147, 197, 255, 0.85), transparent 70%),
+    radial-gradient(40% 46% at 84% 84%, rgba(167, 243, 208, 0.75), transparent 70%),
+    radial-gradient(38% 40% at 14% 86%, rgba(196, 181, 253, 0.8), transparent 70%),
+    radial-gradient(30% 30% at 52% 46%, rgba(255, 214, 165, 0.6), transparent 70%);
+}
+
+:root[data-theme="light"] .ambient::before { background: rgba(251, 66, 104, 0.28); }
+:root[data-theme="light"] .ambient::after { background: rgba(56, 189, 248, 0.3); }
+
+:root[data-theme="dark"] body {
+  background: linear-gradient(165deg, #0d1020 0%, #141129 48%, #0b1a1e 100%);
+}
+
+:root[data-theme="dark"] .ambient {
+  background:
+    radial-gradient(42% 38% at 12% 10%, rgba(251, 66, 104, 0.18), transparent 70%),
+    radial-gradient(46% 42% at 88% 10%, rgba(99, 102, 241, 0.32), transparent 70%),
+    radial-gradient(40% 46% at 84% 84%, rgba(45, 212, 191, 0.2), transparent 70%),
+    radial-gradient(38% 40% at 14% 86%, rgba(168, 85, 247, 0.26), transparent 70%),
+    radial-gradient(30% 30% at 52% 46%, rgba(56, 189, 248, 0.16), transparent 70%);
+}
+
+:root[data-theme="dark"] .ambient::before { background: rgba(99, 102, 241, 0.32); }
+:root[data-theme="dark"] .ambient::after { background: rgba(45, 212, 191, 0.22); }
+
+/* ---- Hero legibility over the blobs (soft glow, not a solid panel) ---- */
+.hero h1 {
+  text-shadow: 0 1px 18px rgba(255, 255, 255, 0.65);
+}
+
+.intro {
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.5);
+}
+
+.results-summary,
+.active-list,
+.footer {
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero h1 { text-shadow: 0 1px 18px rgba(0, 0, 0, 0.65); }
+  .intro { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55); }
+
+  .results-summary,
+  .active-list,
+  .footer {
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme="light"] .hero h1 { text-shadow: 0 1px 18px rgba(255, 255, 255, 0.65); }
+:root[data-theme="light"] .intro { text-shadow: 0 1px 12px rgba(255, 255, 255, 0.5); }
+
+:root[data-theme="light"] .results-summary,
+:root[data-theme="light"] .active-list,
+:root[data-theme="light"] .footer {
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme="dark"] .hero h1 { text-shadow: 0 1px 18px rgba(0, 0, 0, 0.65); }
+:root[data-theme="dark"] .intro { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55); }
+
+:root[data-theme="dark"] .results-summary,
+:root[data-theme="dark"] .active-list,
+:root[data-theme="dark"] .footer {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Lens layer (full liquid-glass distortion) ----
+   Only on chrome surfaces that exist once on screen: the controls bar,
+   the sticky toolbar, and dialogs. The ::before layer carries the sample's
+   backdrop blur + url(#lensFilter) displacement; real content is lifted
+   above it (direct children get position: relative + z-index: 1), so text
+   and inputs are never distorted. The element's own background stays a
+   light translucent tint so the refraction shows through. */
+.controls,
+.sticky-toolbar,
+.app-dialog {
+  position: relative;
+}
+
+.controls::before,
+.sticky-toolbar::before,
+.app-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(5px) saturate(130%);
+  backdrop-filter: blur(5px) saturate(130%);
+  -webkit-filter: var(--glass-lens);
+  filter: var(--glass-lens);
+  pointer-events: none;
+}
+
+.controls > *,
+.sticky-toolbar > *,
+.app-dialog > .dialog-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.controls,
+.sticky-toolbar {
+  background: var(--glass-chrome);
+  border-radius: 20px;
+  box-shadow: var(--shadow), var(--glass-specular);
+}
+
+.app-dialog {
+  background: var(--glass-chrome-strong);
+  border-radius: 24px;
+  box-shadow: var(--shadow-dialog), var(--glass-specular);
+}
+
+.app-dialog[open].dialog-visible::backdrop,
+.history-dialog[open].dialog-visible::backdrop {
+  background: rgba(10, 12, 24, 0.32);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+}
+
+/* ---- Light glass (blur + tint + specular, no displacement) ----
+   Item cards and all small controls. The displacement lens is deliberately
+   NOT applied here: dozens of cards would each pay the SVG filter cost,
+   and .item-card already uses ::before for its priority stripe. */
+.item-card,
+.random-result,
+.wishlist-filter-button,
+.priority-filter-chip,
+.item-count,
+.settings-button,
+.search-control,
+.sort-control,
+.filters-toggle,
+.sticky-search,
+.sticky-action,
+.history-button,
+.budget-select-button,
+.price-preset,
+.view-mode-button,
+.settings-number-control,
+.price-input-box,
+.budget-input-box,
+.budget-floating,
+.scroll-top-button,
+.settings-tool-card,
+.dialog-close {
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+}
+
+.item-card {
+  box-shadow: var(--shadow), var(--glass-specular);
+}
+
+.item-card.budget-selected {
+  box-shadow:
+    0 0 0 2px rgba(255, 153, 0, 0.2),
+    var(--shadow),
+    var(--glass-specular);
+}
+
+.wishlist-filter-button,
+.priority-filter-chip,
+.item-count,
+.settings-button,
+.filters-toggle,
+.sticky-action,
+.history-button,
+.budget-select-button,
+.price-preset,
+.view-mode-button,
+.scroll-top-button,
+.dialog-close {
+  box-shadow: var(--glass-specular);
+}
+
+.search-control,
+.sort-control,
+.sticky-search,
+.settings-number-control,
+.price-input-box,
+.budget-input-box {
+  box-shadow: var(--glass-specular);
+}
+
+.settings-tool-card {
+  box-shadow: var(--glass-specular);
+}
+
+.budget-floating {
+  box-shadow: var(--shadow), var(--glass-specular);
+}
+
+/* Frosted tile behind product photos (the photo itself stays on white). */
+.item-visual,
+.random-result-visual {
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+  backdrop-filter: blur(8px) saturate(130%);
+  box-shadow: var(--glass-specular);
+}
+
+/* ---- Calm motion: gentle hover, soft press (sample scales 1.1 — too
+   much for list cards, so this stays near 1.0). Hover only on devices
+   that actually hover. ---- */
+@media (hover: hover) {
+  .item-card:hover {
+    transform: translateY(-2px) scale(1.006);
+    background: var(--surface-hover);
+    box-shadow: var(--glass-hover-shadow), var(--glass-specular);
+  }
+
+  .wishlist-filter-button:hover,
+  .priority-filter-chip:hover,
+  .view-mode-button:hover {
+    transform: scale(1.03);
+  }
+}
+
+.item-card:active {
+  transform: scale(0.99);
+}
+
+/* ---- Reduced motion: stop the wallpaper drift. The lens filter itself
+   is static, and the summary ticker is left exactly as the app ships it. ---- */
+@media (prefers-reduced-motion: reduce) {
+  .ambient,
+  .ambient::before,
+  .ambient::after {
+    animation: none !important;
   }
 }
