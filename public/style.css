@@ -6007,3 +6007,51 @@ body {
     animation: none !important;
   }
 }
+
+/* ---- Glass active state for list buttons (fix 2026-12-02) ----
+   Tapping a list button used to fill it with var(--button) — solid
+   #f5f5f7 white in dark mode — which killed the translucency. The
+   selected state is now frosted glass: a translucent white gradient +
+   blur + specular, with the text color unchanged, so the wallpaper stays
+   visible through the button. Covers the wishlist filter chips, the
+   priority chips, the price presets, and the view-mode toggle. */
+.wishlist-filter-button.active,
+.priority-filter-chip.active,
+.price-preset.active,
+.view-mode-button.active {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.42));
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  color: var(--text);
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 0 10px rgba(255, 255, 255, 0.18),
+    0 4px 14px rgba(15, 18, 40, 0.1);
+}
+
+:root[data-theme="dark"] .wishlist-filter-button.active,
+:root[data-theme="dark"] .priority-filter-chip.active,
+:root[data-theme="dark"] .price-preset.active,
+:root[data-theme="dark"] .view-mode-button.active {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 0 10px rgba(255, 255, 255, 0.1),
+    0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  .wishlist-filter-button.active,
+  .priority-filter-chip.active,
+  .price-preset.active,
+  .view-mode-button.active {
+    border-color: rgba(255, 255, 255, 0.32);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.12));
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 0 10px rgba(255, 255, 255, 0.1),
+      0 4px 14px rgba(0, 0, 0, 0.35);
+  }
+}
