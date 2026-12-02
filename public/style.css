@@ -5841,11 +5841,18 @@ body {
    above it (direct children get position: relative + z-index: 1), so text
    and inputs are never distorted. The element's own background stays a
    light translucent tint so the refraction shows through. */
-.controls,
-.sticky-toolbar,
-.app-dialog {
+.controls {
   position: relative;
 }
+
+/* NOTE: .sticky-toolbar and .app-dialog are deliberately NOT given
+   position: relative here. The toolbar is already position: fixed and a
+   <dialog> is position: absolute per the UA stylesheet, so both already
+   anchor their ::before glass layers. Overriding them to relative broke
+   the toolbar's sticking and, worse, the dialog's top-layer centering
+   (a native dialog only centers via margin: auto + inset: 0 while it is
+   absolutely positioned), which pinned every modal to the top of the
+   screen. */
 
 .controls::before,
 .sticky-toolbar::before,
