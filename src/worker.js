@@ -1235,6 +1235,64 @@ async function budgetAutoPick(request, env) {
   });
 }
 
+async function deleteWishlist(request, env, rawSlug) {
+  if (!isAuthorized(request, env)) {
+    return json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  const slug = normalizeSlug(rawSlug);
+  if (!slug) {
+    return json({ error: "Invalid wishlist slug." }, { status: 400 });
+  }
+
+  const wishlist = await findWishlistBySlug(env, slug);
+  if (!wishlist) {
+    return json({ error: "Wishlist was not found." }, { status: 404 });
+  }
+
+  const countRow = await env.DB.prepare(`
+    SELECT COUNT(*) AS count
+    FROM items
+    WHERE wishlist_id = ?
+  `).bind(wishlist.id).first();
+  const deletedItems = Number(countRow?.count ?? 0);
+
+  // Delete child rows explicitly instead of relying on foreign-key
+  // cascades, so the whole wishlist goes away in one transaction
+  // even if cascade enforcement differs between environments.
+  await env.DB.batch([
+    env.DB.prepare(`
+      DELETE FROM price_history
+      WHERE item_id IN (
+        SELECT id FROM items WHERE wishlist_id = ?
+      )
+    `).bind(wishlist.id),
+    env.DB.prepare(`
+      DELETE FROM item_preferences
+      WHERE item_id IN (
+        SELECT id FROM items WHERE wishlist_id = ?
+      )
+    `).bind(wishlist.id),
+    env.DB.prepare(`
+      DELETE FROM items
+      WHERE wishlist_id = ?
+    `).bind(wishlist.id),
+    env.DB.prepare(`
+      DELETE FROM wishlists
+      WHERE id = ?
+    `).bind(wishlist.id)
+  ]);
+
+  return json({
+    ok: true,
+    wishlist: {
+      name: wishlist.name,
+      slug: wishlist.slug
+    },
+    deletedItems
+  });
+}
+
 async function deleteItem(request, env, asin, requestUrl) {
   if (!isAuthorized(request, env)) {
     return json({ error: "Unauthorized." }, { status: 401 });
@@ -1292,6 +1350,15 @@ export default {
 
       if (url.pathname === "/api/wishlists" && request.method === "POST") {
         return await createWishlist(request, env);
+      }
+
+      const wishlistMatch = url.pathname.match(
+        /^\/api\/wishlists\/([^/]+)$/
+      );
+
+      if (wishlistMatch && request.method === "DELETE") {
+        const slug = decodeURIComponent(wishlistMatch[1]);
+        return await deleteWishlist(request, env, slug);
       }
 
       if (url.pathname === "/api/items" && request.method === "GET") {

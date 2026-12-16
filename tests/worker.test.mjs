@@ -419,3 +419,65 @@ test("a failed history delete returns JSON 500 and leaves data intact", async (t
 });
 
 
+test("deleting a wishlist removes only that list, its items, history, and preferences", async (t) => {
+  const f = createFixture(t);
+  f.sqlite.exec("INSERT INTO wishlists (id, name, slug, amazon_list_id) VALUES (2, 'Other', 'other', 'OTHER123')");
+  await f.save({ price: 100, priority: "high" });
+  await f.save({ url: "https://www.amazon.co.jp/dp/B098765432", price: 300 });
+  await f.save({ list: "other", price: 200, priority: "low" });
+
+  const response = await f.request("/api/wishlists/main", { method: "DELETE" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    wishlist: { name: "Main", slug: "main" },
+    deletedItems: 2
+  });
+
+  assert.deepEqual(
+    f.sqlite.prepare("SELECT slug FROM wishlists").all().map((row) => row.slug),
+    ["other"]
+  );
+  assert.deepEqual(
+    f.sqlite.prepare("SELECT asin, price FROM items").all().map((row) => ({ ...row })),
+    [{ asin: ASIN, price: 200 }]
+  );
+  assert.deepEqual(f.history().map((row) => row.price), [200]);
+  assert.deepEqual(
+    f.sqlite.prepare("SELECT priority FROM item_preferences").all().map((row) => row.priority),
+    ["low"]
+  );
+
+  const lists = await (await f.request("/api/wishlists")).json();
+  assert.deepEqual(lists.wishlists.map((wishlist) => wishlist.slug), ["other"]);
+});
+
+test("wishlist deletion requires authorization and an existing valid slug", async (t) => {
+  const f = createFixture(t);
+  await f.save({ price: 100 });
+
+  assert.equal(
+    (await f.request("/api/wishlists/main", { method: "DELETE", authorized: false })).status,
+    401
+  );
+  assert.equal(
+    (await f.request("/api/wishlists/missing", { method: "DELETE" })).status,
+    404
+  );
+  assert.equal(
+    (await f.request("/api/wishlists/%21%21%21", { method: "DELETE" })).status,
+    400
+  );
+
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS count FROM wishlists").get().count, 1);
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS count FROM items").get().count, 1);
+  assert.deepEqual(f.history().map((row) => row.price), [100]);
+});
+
+test("deleting an empty wishlist succeeds with zero deleted items", async (t) => {
+  const f = createFixture(t);
+  const response = await f.request("/api/wishlists/main", { method: "DELETE" });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).deletedItems, 0);
+  assert.equal(f.sqlite.prepare("SELECT COUNT(*) AS count FROM wishlists").get().count, 0);
+});

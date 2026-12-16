@@ -1685,6 +1685,7 @@ async function manageWishlists(token) {
       `Slug: ${selected.slug}\n\n${selected.amazonUrl || ""}`;
     action.addAction("Rename Wishlist");
     action.addAction("Change Amazon URL");
+    action.addDestructiveAction("Delete Wishlist");
     action.addCancelAction("Back");
 
     const index = await action.presentSheet();
@@ -1692,6 +1693,7 @@ async function manageWishlists(token) {
     if (index === -1) continue;
     if (index === 0) await renameWishlist(token, selected);
     if (index === 1) await changeWishlistUrl(token, selected);
+    if (index === 2) await deleteWishlist(token, selected);
   }
 }
 
@@ -1798,6 +1800,49 @@ async function changeWishlistUrl(token, wishlist) {
   await showMessage(
     "Updated",
     "Amazon wishlist URL was updated."
+  );
+}
+
+async function deleteWishlist(token, wishlist) {
+  const items = await getItemsFromApi(token, wishlist.slug);
+  if (!items) return;
+
+  const confirm = new Alert();
+  confirm.title = "Delete Wishlist?";
+  confirm.message =
+    `Delete “${wishlist.name}” (${wishlist.slug}) and all ` +
+    `${items.length} item${items.length === 1 ? "" : "s"} in it, ` +
+    "including their stored price history?\n\n" +
+    "This cannot be undone. The wishlist on Amazon itself is not deleted.";
+  confirm.addDestructiveAction("Delete Wishlist");
+  confirm.addCancelAction("Cancel");
+
+  if (await confirm.presentAlert() === -1) return;
+
+  const response = await apiRequest(
+    `/api/wishlists/${encodeURIComponent(wishlist.slug)}`,
+    "DELETE",
+    null,
+    token
+  );
+
+  if (!response.ok) {
+    await showMessage(
+      "Delete Failed",
+      response.data?.error || `HTTP ${response.status}`
+    );
+    return;
+  }
+
+  const deletedItems =
+    Number.isInteger(response.data?.deletedItems)
+      ? response.data.deletedItems
+      : items.length;
+
+  await showMessage(
+    "Wishlist Deleted",
+    `“${wishlist.name}” and ${deletedItems} ` +
+      `item${deletedItems === 1 ? "" : "s"} were deleted.`
   );
 }
 

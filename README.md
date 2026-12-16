@@ -38,6 +38,8 @@ Amazon product data is collected with best-effort HTML parsing rather than the o
 
 - Add products from the iPhone Share Sheet
 - Register wishlists
+
+- Delete an entire wishlist, including all of its items and their price history
 - Set item priority
 - Bulk edit items
 - Move items between wishlists
@@ -125,6 +127,12 @@ The authenticated API is `DELETE /api/items/:asin/history?list=slug`, optionally
 A new history point is stored when the detected price changes. Clearing the current price does not delete existing history.
 
 Item updates, price history, and an optional priority update are committed in one D1 transaction. If any write fails, the entire update is rolled back. Repeated or concurrent syncs with the same latest price and currency do not add duplicate history points. Syncing a price again also restores its latest history point if it was missing from an older partial update.
+
+### Delete a wishlist
+
+Deploy the updated Worker, then replace the Wishlist Sync script in Scriptable. Open **Manage Wishlists**, choose the wishlist, and tap **Delete Wishlist**. The confirmation shows how many items will be removed; deleting removes the wishlist, all of its items, their price history, and their priorities in one transaction. This cannot be undone, so export a backup first if you might need the data. The wishlist on Amazon itself is not deleted, and other wishlists are unaffected, even if they contain the same product.
+
+The authenticated API is `DELETE /api/wishlists/:slug`. No database migration is required. The public web dashboard stays read-only, so this operation is only available from Scriptable, where the sync token is stored.
 
 ## Budget plans
 
