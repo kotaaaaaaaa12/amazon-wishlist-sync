@@ -83,6 +83,10 @@ const DETAIL_CACHE_TTL_MS = 120_000
 const DETAIL_SWAP_OUT_MS = 160
 const DETAIL_SWAP_IN_MS = 230
 const MAX_LAYOUT_EXIT_GHOSTS = 6
+// Above this many visible items, FLIP rect capture + enter/move animations
+// cost more than they are worth on a phone; filter/sort/list presses must
+// feel instant with a 100+ item list, so layout changes just apply.
+const FLIP_MAX_ITEMS = 60
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
@@ -580,7 +584,7 @@ export default function App() {
         ? 12
         : 0
 
-  const toggleBudgetItem = (item: WishlistItem) => {
+  const toggleBudgetItem = useCallback((item: WishlistItem) => {
     const key = getItemKey(item)
     setSelectedKeys((prev) => {
       const next = new Set(prev)
@@ -594,7 +598,20 @@ export default function App() {
       else next.set(key, 'now')
       return next
     })
-  }
+  }, [])
+
+  // Stable card callbacks so memoised ItemCards don't re-render on unrelated
+  // state changes (typing, filters, sticky toolbar) with 100+ items mounted.
+  const handleOpenCard = useCallback(
+    (item: WishlistItem, via: 'pointer' | 'keyboard') => openDetail(item, null, via),
+    [openDetail],
+  )
+  const handlePointerDownCard = useCallback((item: WishlistItem, card: HTMLElement) => {
+    const visual = card.querySelector<HTMLElement>('[data-item-visual]')
+    pointerOriginRef.current = visual
+      ? { key: getItemKey(item), card, visual, rect: visual.getBoundingClientRect() }
+      : null
+  }, [])
 
   const removeBudgetItem = (item: WishlistItem) => {
     const key = getItemKey(item)
@@ -807,6 +824,11 @@ export default function App() {
   )
 
   useLayoutEffect(() => {
+    if (visibleItems.length > FLIP_MAX_ITEMS) {
+      layoutRef.current = new Map()
+      layoutSigRef.current = { keys: visibleItems.map(getItemKey).join('\n'), budgetMode, query: state.query }
+      return
+    }
     const container = gridRef.current
     const cards = container
       ? Array.from(container.querySelectorAll<HTMLElement>('[data-item-key]'))
@@ -961,7 +983,7 @@ export default function App() {
         }`}
         aria-hidden={!showSticky}
       >
-        <div className={`flex items-center gap-2 ${showSticky ? 'pointer-events-auto' : ''}`}>
+        <div className={`flex max-w-full min-w-0 items-center gap-2 ${showSticky ? 'pointer-events-auto' : ''}`}>
           <StickySearch
             value={state.query}
             onChange={(query) => patch({ query })}
@@ -1087,14 +1109,9 @@ export default function App() {
                   compact={state.view === 'compact'}
                   budgetMode={budgetMode}
                   budgetSelected={selectedKeys.has(getItemKey(item))}
-                  onOpen={(i, via) => openDetail(i, null, via)}
+                  onOpen={handleOpenCard}
                   onToggleBudget={toggleBudgetItem}
-                  onPointerDownCard={(item, card) => {
-                    const visual = card.querySelector<HTMLElement>('[data-item-visual]')
-                    pointerOriginRef.current = visual
-                      ? { key: getItemKey(item), card, visual, rect: visual.getBoundingClientRect() }
-                      : null
-                  }}
+                  onPointerDownCard={handlePointerDownCard}
                 />
               ))}
             </div>
@@ -1297,7 +1314,7 @@ function StickySearch(props: {
           <SearchIcon />
         </span>
       }
-      className="w-52 sm:w-72"
+      className="w-52 min-w-0 max-w-full sm:w-72"
       aria-label={props.placeholder}
     />
   )
@@ -1352,7 +1369,7 @@ function Controls({
               <SearchIcon />
             </span>
           }
-          className="min-w-56 flex-1 max-sm:basis-full"
+          className="w-full min-w-0 flex-1 max-sm:basis-full"
           aria-label={t.searchPlaceholder}
         />
         <GlassSelect
@@ -1360,7 +1377,7 @@ function Controls({
           value={state.sort}
           onValueChange={(v) => v && patch({ sort: v as SortKey })}
           options={Object.entries(t.sorts).map(([value, label]) => ({ value, label }))}
-          className="w-52 max-sm:w-auto max-sm:flex-1"
+          className="w-52! min-w-0 max-sm:w-auto! max-sm:flex-1"
         />
         <span className="relative">
           <GlassButton
@@ -1384,11 +1401,11 @@ function Controls({
 
       {filtersOpen && (
         <div className="frosted-panel mt-3 grid gap-5 rounded-[28px] p-5 md:grid-cols-2">
-          <section>
+          <section className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{t.priceRange}</h2>
             <p className="mt-0.5 text-[13px] text-ink2">{t.priceRangeDesc}</p>
             <div className="mt-3 flex items-end gap-2">
-              <label className="flex flex-1 flex-col gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-ink2">{t.minimum}</span>
                 <GlassInput
                   type="number"
@@ -1399,12 +1416,12 @@ function Controls({
                   start="¥"
                   value={state.minPrice === null ? '' : String(state.minPrice)}
                   onValueChange={(v) => patch({ minPrice: parseNumber(v) })}
-                  className="w-full"
+                  className="w-full! min-w-0 max-w-full"
                   aria-label={t.minimum}
                 />
               </label>
               <span aria-hidden className="pb-2.5 text-ink3">–</span>
-              <label className="flex flex-1 flex-col gap-1">
+              <label className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-ink2">{t.maximum}</span>
                 <GlassInput
                   type="number"
@@ -1415,7 +1432,7 @@ function Controls({
                   start="¥"
                   value={state.maxPrice === null ? '' : String(state.maxPrice)}
                   onValueChange={(v) => patch({ maxPrice: parseNumber(v) })}
-                  className="w-full"
+                  className="w-full! min-w-0 max-w-full"
                   aria-label={t.maximum}
                 />
               </label>
@@ -1424,22 +1441,21 @@ function Controls({
               {presets.map((preset) => {
                 const active = preset.min === state.minPrice && preset.max === state.maxPrice
                 return (
-                  <GlassButton
+                  <button
                     key={preset.label}
-                    size="sm"
+                    type="button"
                     aria-pressed={active}
-                    material={active ? 'tinted' : 'clear'}
-                    className={active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : ''}
+                    className={`pill-button pill-button-sm ${active ? 'pill-button-active' : ''}`}
                     onClick={() => patch({ minPrice: preset.min, maxPrice: preset.max })}
                   >
                     {preset.label}
-                  </GlassButton>
+                  </button>
                 )
               })}
             </div>
           </section>
 
-          <section>
+          <section className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{t.priority}</h2>
             <p className="mt-0.5 text-[13px] text-ink2">{t.priorityDesc}</p>
             <div className="mt-3 flex flex-wrap gap-2" aria-label={t.priority}>
@@ -1447,45 +1463,44 @@ function Controls({
                 const active =
                   priority === 'all' ? state.priorities.length === 0 : state.priorities.includes(priority)
                 return (
-                  <GlassButton
+                  <button
                     key={priority}
-                    size="sm"
+                    type="button"
                     aria-pressed={active}
-                    material={active ? 'tinted' : 'clear'}
-                    className={active ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : ''}
+                    className={`pill-button pill-button-sm ${active ? 'pill-button-active' : ''}`}
                     onClick={() => togglePriority(priority)}
                   >
                     {priority === 'all' ? t.all : t.priorityName(priority)}
-                  </GlassButton>
+                  </button>
                 )
               })}
             </div>
           </section>
 
-          <section className="md:col-span-2">
+          <section className="min-w-0 md:col-span-2">
             <h2 className="text-sm font-semibold text-ink">{t.itemData}</h2>
             <p className="mt-0.5 text-[13px] text-ink2">{t.itemDataDesc}</p>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
               <GlassSelect
                 label={t.price}
                 value={state.priceStatus}
                 onValueChange={(v) => v && patch({ priceStatus: v as FilterState['priceStatus'] })}
                 options={Object.entries(t.priceStatuses).map(([value, label]) => ({ value, label }))}
-                className="w-full"
+                className="w-full! min-w-0 max-w-full"
               />
               <GlassSelect
                 label={t.image}
                 value={state.imageStatus}
                 onValueChange={(v) => v && patch({ imageStatus: v as FilterState['imageStatus'] })}
                 options={Object.entries(t.imageStatuses).map(([value, label]) => ({ value, label }))}
-                className="w-full"
+                className="w-full! min-w-0 max-w-full"
               />
             </div>
             <p className="mt-2 text-xs text-ink3">{t.historyHint}</p>
           </section>
 
           <div className="flex justify-end md:col-span-2">
-            <GlassButton onClick={onReset}>{t.resetAll}</GlassButton>
+            <button type="button" className="pill-button pill-button-md" onClick={onReset}>{t.resetAll}</button>
           </div>
         </div>
       )}

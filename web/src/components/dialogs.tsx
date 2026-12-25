@@ -284,16 +284,16 @@ function ConfirmDialog({
       closeLabel={t.cancel}
     >
       <div className="flex gap-2 pb-1">
-        <GlassButton className="flex-1" onClick={() => onResolve(false)}>
+        <button type="button" className="pill-button pill-button-md flex-1" onClick={() => onResolve(false)}>
           {t.cancel}
-        </GlassButton>
-        <GlassButton
-          material="tinted"
-          className="flex-1 bg-(--danger) text-white"
+        </button>
+        <button
+          type="button"
+          className="pill-button pill-button-md flex-1 border-transparent! bg-(--danger)! text-white!"
           onClick={() => onResolve(true)}
         >
           {confirm?.confirmLabel ?? t.confirmAction}
-        </GlassButton>
+        </button>
       </div>
     </DialogShell>
   )
@@ -490,7 +490,7 @@ export function SettingsDialog(props: {
 
         <ToolCard eyebrow={t.randomPicker} title={t.randomTitle} description={t.randomDesc}>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs font-semibold text-ink2">{t.itemsLabel}</span>
               <GlassInput
                 type="number"
@@ -502,36 +502,34 @@ export function SettingsDialog(props: {
                 onValueChange={props.onRandomCount}
                 disabled={props.visibleCount === 0}
                 clearable={false}
-                className="w-24"
+                className="w-24 min-w-0 max-w-full"
                 aria-label={t.itemsLabel}
               />
             </label>
-            <GlassButton
-              size="lg"
-              material="tinted"
-              className="bg-neutral-900 text-white dark:bg-white dark:text-black"
+            <button
+              type="button"
+              className="pill-button pill-button-lg pill-button-active"
               disabled={props.visibleCount === 0}
               onClick={props.onPickRandom}
             >
               {t.pickRandom}
-            </GlassButton>
+            </button>
           </div>
         </ToolCard>
 
         <ToolCard eyebrow={t.budgetAuto} title={t.budgetAutoTitle} description={t.budgetAutoDesc}>
-          <GlassButton
-            size="lg"
-            material="tinted"
-            className="w-full bg-neutral-900 text-white dark:bg-white dark:text-black"
+          <button
+            type="button"
+            className="pill-button pill-button-lg pill-button-active w-full"
             onClick={props.onOpenBudgetAuto}
           >
             {t.openBudgetAuto}
-          </GlassButton>
+          </button>
         </ToolCard>
 
         <ToolCard eyebrow={t.budgetPlanner} title={t.budgetPlannerTitle} description={t.budgetPlannerDesc}>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs font-semibold text-ink2">{t.budget}</span>
               <GlassInput
                 type="number"
@@ -542,7 +540,7 @@ export function SettingsDialog(props: {
                 start="¥"
                 value={props.budgetInput}
                 onValueChange={props.onBudgetInput}
-                className="w-44"
+                className="w-44 min-w-0 max-w-full"
                 aria-label={t.budget}
               />
             </label>
@@ -558,17 +556,22 @@ export function SettingsDialog(props: {
             />
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
-            <GlassButton
+            <button
+              type="button"
               aria-pressed={props.budgetMode}
-              material={props.budgetMode ? 'tinted' : 'clear'}
-              className={props.budgetMode ? 'bg-accent text-black' : ''}
+              className={`pill-button pill-button-md ${props.budgetMode ? 'border-transparent! bg-accent! text-black!' : ''}`}
               onClick={props.onToggleBudgetMode}
             >
               {props.budgetToggleLabel}
-            </GlassButton>
-            <GlassButton disabled={props.selectedCount === 0} onClick={props.onClearBudget}>
+            </button>
+            <button
+              type="button"
+              className="pill-button pill-button-md"
+              disabled={props.selectedCount === 0}
+              onClick={props.onClearBudget}
+            >
               {t.clearSelection}
-            </GlassButton>
+            </button>
           </div>
         </ToolCard>
 
@@ -577,15 +580,14 @@ export function SettingsDialog(props: {
           title={t.savedPlansSettingsTitle}
           description={t.savedPlansSettingsCount(props.savedPlanCount)}
         >
-          <GlassButton
+          <button
+            type="button"
             id="saved-plans-open"
-            size="lg"
-            material="tinted"
-            className="w-full bg-neutral-900 text-white dark:bg-white dark:text-black"
+            className="pill-button pill-button-lg pill-button-active w-full"
             onClick={props.onOpenSavedPlans}
           >
             {t.openSavedPlans(props.savedPlanCount)}
-          </GlassButton>
+          </button>
         </ToolCard>
       </div>
     </DialogShell>
@@ -630,13 +632,9 @@ export function RandomDialog(props: {
         <p className="mt-1 text-xs text-ink3">{t.randomHint}</p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium text-ink2">{props.summary}</p>
-          <GlassButton
-            material="tinted"
-            className="bg-neutral-900 text-white dark:bg-white dark:text-black"
-            onClick={props.onAgain}
-          >
+          <button type="button" className="pill-button pill-button-md pill-button-active" onClick={props.onAgain}>
             {t.pickAgain}
-          </GlassButton>
+          </button>
         </div>
       </div>
     </DialogShell>
@@ -744,8 +742,8 @@ export function BudgetAutoDialog(props: {
       closeLabel={t.close}
     >
       <div className="flex flex-col gap-3 pb-1">
-        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <label className="flex flex-col gap-1">
+        <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-semibold text-ink2">{t.budget}</span>
             <GlassInput
               type="number"
@@ -756,11 +754,11 @@ export function BudgetAutoDialog(props: {
               start="¥"
               value={budget}
               onValueChange={setBudget}
-              className="w-full"
+              className="w-full! min-w-0 max-w-full"
               aria-label={t.budget}
             />
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-semibold text-ink2">{t.itemsLabel}</span>
             <GlassInput
               type="number"
@@ -771,7 +769,7 @@ export function BudgetAutoDialog(props: {
               value={count}
               onValueChange={setCount}
               clearable={false}
-              className="w-full"
+              className="w-full! min-w-0 max-w-full"
               aria-label={t.itemsLabel}
             />
           </label>
@@ -780,7 +778,7 @@ export function BudgetAutoDialog(props: {
             value={source}
             onValueChange={(v) => v && setSource(v)}
             options={sourceOptions}
-            className="w-full"
+            className="w-full! min-w-0 max-w-full"
           />
           <GlassSelect
             label={t.priority}
@@ -795,17 +793,12 @@ export function BudgetAutoDialog(props: {
               { value: 'assigned', label: t.assigned },
               { value: 'none', label: t.noneOnly },
             ]}
-            className="w-full"
+            className="w-full! min-w-0 max-w-full"
           />
         </div>
-        <GlassButton
-          size="lg"
-          material="tinted"
-          className="w-full bg-neutral-900 text-white dark:bg-white dark:text-black"
-          onClick={run}
-        >
+        <button type="button" className="pill-button pill-button-lg pill-button-active w-full" onClick={run}>
           {t.findSet}
-        </GlassButton>
+        </button>
         {status && (
           <p aria-live="polite" className="text-sm text-ink2">
             {status}
@@ -899,36 +892,37 @@ export function DetailDialog(props: {
       closeLabel={t.close}
       headerExtra={
         <div className="flex shrink-0 items-center gap-2">
-          <GlassButton
-            size="sm"
+          <button
+            type="button"
+            className="pill-button pill-button-sm"
             disabled={!canPrev}
             onClick={props.onPrev}
             aria-label={t.previous}
-            icon={<ChevronLeftIcon />}
-            iconPosition="start"
           >
+            <ChevronLeftIcon />
             {t.previous}
-          </GlassButton>
+          </button>
           <span className="flex-1 text-center text-xs font-semibold whitespace-nowrap text-ink3">
             {props.position ? `${props.position.index + 1} / ${props.position.total}` : t.outsideResults}
           </span>
-          <GlassButton
-            size="sm"
+          <button
+            type="button"
+            className="pill-button pill-button-sm"
             disabled={!canNext}
             onClick={props.onNext}
             aria-label={t.next}
-            icon={<ChevronRightIcon />}
           >
             {t.next}
-          </GlassButton>
+            <ChevronRightIcon />
+          </button>
           {props.returnTo && (
-            <GlassButton size="sm" onClick={props.onBack}>
+            <button type="button" className="pill-button pill-button-sm" onClick={props.onBack}>
               {props.returnTo === 'random'
                 ? t.backRandom
                 : props.returnTo === 'budget-auto'
                   ? t.backBudgetAuto
                   : t.back}
-            </GlassButton>
+            </button>
           )}
         </div>
       }
@@ -1749,7 +1743,7 @@ export function BudgetPlanDialog(props: {
             value={saveName}
             onValueChange={setSaveName}
             clearable={false}
-            className="min-w-0 flex-1"
+            className="w-full! min-w-0 flex-1"
             aria-label={t.planName}
           />
           <button
@@ -1883,12 +1877,13 @@ export function BudgetPlanDialog(props: {
         }
         footer={
           <div className="flex shrink-0 flex-wrap justify-end gap-2 pt-1">
-            <GlassButton data-budget-action="edit-selection" onClick={props.onEditSelection} className="max-[720px]:w-full">
+            <button type="button" data-budget-action="edit-selection" onClick={props.onEditSelection} className="pill-button pill-button-md max-[720px]:w-full">
               {t.editSelection}
-            </GlassButton>
-            <GlassButton
+            </button>
+            <button
+              type="button"
               data-budget-action="copy-summary"
-              className="max-[720px]:flex-1"
+              className="pill-button pill-button-md max-[720px]:flex-1"
               onClick={async (event) => {
                 const copied = await copyTextToClipboard(
                   buildBudgetPlanSummaryText({
@@ -1909,10 +1904,11 @@ export function BudgetPlanDialog(props: {
               }}
             >
               {copyLabel ?? t.copySummary}
-            </GlassButton>
-            <GlassButton
+            </button>
+            <button
+              type="button"
               data-budget-action="clear-selection"
-              className="text-(--danger) max-[720px]:flex-1"
+              className="pill-button pill-button-md text-(--danger)! max-[720px]:flex-1"
               onClick={async () => {
                 if (props.selectedKeys.size === 0) return
                 const confirmed = await ask({
@@ -1927,7 +1923,7 @@ export function BudgetPlanDialog(props: {
               }}
             >
               {t.clearSelection}
-            </GlassButton>
+            </button>
           </div>
         }
       >

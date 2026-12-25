@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 
 import type { Formatters } from '@/lib/format'
 import type { Strings } from '@/lib/i18n'
@@ -62,7 +62,7 @@ const priorityColor: Record<string, string> = {
   low: 'text-ink2',
 }
 
-export function ItemCard({
+export const ItemCard = memo(function ItemCard({
   item,
   mock,
   t,
@@ -212,7 +212,7 @@ export function ItemCard({
       )}
     </article>
   )
-}
+})
 
 /** Row used by Random Picks and Budget Auto Pick results. */
 export function ResultRow({
