@@ -1,6 +1,6 @@
 # amazon-wishlist-sync
 
-A personal Amazon.co.jp wishlist dashboard built with Cloudflare Workers, Static Assets, D1, and an iPhone Scriptable workflow.
+A personal Amazon.co.jp wishlist dashboard built with Cloudflare Workers, Static Assets, D1, and an iPhone Scriptable workflow. The web dashboard is a React + TypeScript + Tailwind CSS v4 app (Liquid Glass UI) in `web/`, built with Vite into `public/`.
 
 Amazon product data is collected with best-effort HTML parsing rather than the official Product Advertising API, so manual price entry is used when reliable data cannot be detected.
 
@@ -92,11 +92,46 @@ Use the same token in Scriptable. It is stored in the iOS Keychain as:
 amazon-wishlist-sync-token
 ```
 
-Deploy with Wrangler:
+## Frontend development and deploy
+
+The dashboard source lives in `web/` (`web/index.html`, `web/src/`, and
+`web/public/` for static files such as `ads.txt`, the PWA manifest, icons,
+and `sw.js`). The Worker stays in `src/worker.js`; `wrangler.jsonc` is
+unchanged and still serves `public/` as Static Assets with `/api/*` routed
+to the Worker first.
 
 ```bash
-npx wrangler deploy
+npm install          # once, or after dependency changes
+npm run dev:web      # Vite dev server for the frontend only
+npm run dev          # wrangler dev (Worker + built public/ + local D1)
+npm run build:web    # typecheck + Vite build into public/
 ```
+
+The Vite build output in `public/` **is committed to git** on purpose:
+pushing does not build anything, and deploys stay a plain Wrangler upload,
+so no Cloudflare Workers Builds build command or other Cloudflare-side
+setting is needed. `npm run build:web` empties `public/` first, so stale
+hashed assets never accumulate, and `ads.txt`, icons, the manifest, and
+`sw.js` are re-copied from `web/public/` on every build. Only
+`node_modules/`, `dist/`, and `*.tsbuildinfo` are gitignored.
+
+Normal update flow:
+
+```bash
+npm run build:web    # rebuild public/ after frontend changes
+git add -A && git commit && git push
+npm run deploy       # rebuilds, then runs wrangler deploy
+```
+
+Because the built output is committed, `npx wrangler deploy` on its own
+also deploys exactly what is in `public/`; `npm run deploy` just rebuilds
+first so a forgotten build cannot ship stale assets.
+
+Sample/mock data exists only behind Vite's dev mode
+(`import.meta.env.DEV`, dynamically imported in `web/src/App.tsx`) for
+`npm run dev:web` without a Worker. It is excluded from the production
+bundle; if `/api/items` fails in production the dashboard shows an error
+message with a retry button instead.
 
 ## D1 migrations
 
@@ -156,7 +191,9 @@ npm run test:worker
 
 These tests use an in-memory SQLite database and a D1 binding adapter. They cover transaction rollback, retries, concurrent syncs, history deduplication, and JSON error responses for every API handler. They do not access the deployed Worker or a remote database.
 
-Run the dashboard's price-filter and sorting regression tests:
+Run the dashboard's price-filter, sorting, URL-state, and saved-plan
+regression tests (they import the TypeScript logic in `web/src/lib/`
+directly via Node's type stripping, so Node 22.6+ is required):
 
 ```bash
 npm run test:filters

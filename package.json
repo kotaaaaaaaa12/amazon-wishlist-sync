@@ -1,23 +1,35 @@
 {
-  "name": "amazon-wishlist-sync",
-  "version": "0.1.0",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test:worker": "node --test tests/worker.test.mjs",
-    "test:filters": "node --test tests/price-filters.test.mjs",
-    "test:refresh": "node --test tests/price-refresh.test.cjs",
-    "test:history": "node --test tests/history-management.test.cjs",
-    "db:migrate:local": "wrangler d1 migrations apply wishlist-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply wishlist-db --remote"
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.0",
     "wrangler": "^4.20.0"
-  }
+  },
+  "name": "amazon-wishlist-sync",
+  "private": true,
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply wishlist-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply wishlist-db --remote",
+    "deploy": "npm run build:web && wrangler deploy",
+    "dev": "wrangler dev",
+    "dev:web": "vite web",
+    "test:filters": "node --test tests/price-filters.test.mjs",
+    "test:history": "node --test tests/history-management.test.cjs",
+    "test:refresh": "node --test tests/price-refresh.test.cjs",
+    "test:worker": "node --test tests/worker.test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
 }
-
-
-
-

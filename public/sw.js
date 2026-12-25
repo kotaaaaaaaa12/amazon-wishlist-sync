@@ -1,9 +1,12 @@
-const CACHE_NAME = "wishlist-shell-v6-14-cumulative-fixes";
+// React frontend shell. Bump CACHE_NAME whenever the precache list or the
+// caching strategy changes; activate deletes every other cache, including
+// the previous vanilla app's wishlist-shell-v6-14-* caches, so a stale
+// old app (public/app.js / public/style.css) can never be served again.
+// Hashed Vite assets under /assets/ are runtime-cached network-first.
+const CACHE_NAME = "wishlist-shell-v7-react-1";
 const SHELL = [
   "/",
   "/index.html",
-  "/style.css",
-  "/app.js",
   "/manifest.webmanifest",
   "/icon.svg",
   "/apple-touch-icon.png",
@@ -53,9 +56,10 @@ self.addEventListener("fetch", (event) => {
       }
       return response;
     } catch {
-      return (await caches.match(request)) || (await caches.match("/"));
+      const cached = await caches.match(request);
+      if (cached) return cached;
+      if (request.mode === "navigate") return caches.match("/");
+      return Response.error();
     }
   })());
 });
-
-

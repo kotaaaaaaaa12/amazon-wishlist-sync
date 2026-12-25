@@ -1,0 +1,265 @@
+@import 'tailwindcss';
+
+/* `dark:` follows <html data-theme="dark"> (same setup as the Liquid Glass kit site).
+   The app always writes the resolved theme, so auto/light/dark preferences all
+   land here as a concrete value. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-ink: var(--text);
+  --color-ink2: var(--text-secondary);
+  --color-ink3: var(--text-tertiary);
+  --color-surface: var(--surface);
+  --color-drop: var(--drop);
+  --color-rise: var(--rise);
+  --color-accent: #ff9900;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', 'Hiragino Sans', sans-serif;
+}
+
+/* Palette carried over from the current dashboard's style.css. */
+:root {
+  color-scheme: light;
+  --background: #e9edf6;
+  --surface: rgba(255, 255, 255, 0.62);
+  --surface-solid: rgba(255, 255, 255, 0.8);
+  --surface-secondary: rgba(255, 255, 255, 0.45);
+  --text: #111111;
+  --text-secondary: #5b5b60;
+  --text-tertiary: #8a8a90;
+  --border: rgba(255, 255, 255, 0.65);
+  --drop: #16833b;
+  --rise: #b1432e;
+  --shadow: 0 10px 30px rgba(31, 38, 76, 0.12), 0 2px 8px rgba(31, 38, 76, 0.07);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0b0d16;
+  --surface: rgba(30, 32, 48, 0.55);
+  --surface-solid: rgba(26, 28, 44, 0.8);
+  --surface-secondary: rgba(255, 255, 255, 0.08);
+  --text: #f5f5f5;
+  --text-secondary: #a8a8b2;
+  --text-tertiary: #7c7c88;
+  --border: rgba(255, 255, 255, 0.16);
+  --drop: #52c878;
+  --rise: #ef8068;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+html {
+  min-height: 100%;
+  background: var(--background);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+:root[data-theme='dark'] body {
+  background: linear-gradient(165deg, #0d1020 0%, #141129 48%, #0b1a1e 100%);
+  background-attachment: fixed;
+}
+
+/* Ambient wallpaper, same recipe as the current site: coloured radial blobs
+   drifting slowly. This is what the clear glass bends. */
+.ambient {
+  position: fixed;
+  inset: -4%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 12% 10%, rgba(255, 182, 213, 0.8), transparent 70%),
+    radial-gradient(46% 42% at 88% 10%, rgba(147, 197, 255, 0.85), transparent 70%),
+    radial-gradient(40% 46% at 84% 84%, rgba(167, 243, 208, 0.75), transparent 70%),
+    radial-gradient(38% 40% at 14% 86%, rgba(196, 181, 253, 0.8), transparent 70%),
+    radial-gradient(30% 30% at 52% 46%, rgba(255, 214, 165, 0.6), transparent 70%);
+  animation: ambient-drift 60s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+:root[data-theme='dark'] .ambient {
+  opacity: 0.5;
+}
+
+@keyframes ambient-drift {
+  from { transform: scale(1.02) translate(-1.2%, 1%); }
+  to { transform: scale(1.07) translate(1.4%, -1.2%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient { animation: none; }
+  .ticker-track { animation: none !important; }
+}
+
+/* Item cards: CSS frosted glass (not WebGL) so a long list scrolls smoothly. */
+.frosted-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+}
+
+.frosted-panel {
+  background: var(--surface-secondary);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+
+/* Summary ticker marquee (same idea as the current dashboard). */
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll var(--ticker-duration, 30s) linear infinite;
+}
+
+@keyframes ticker-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-1 * var(--ticker-shift, 600px)), 0, 0); }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Number inputs inside GlassInput: no spinners. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* --- Phase 1 ports: FLIP ghosts, view-mode transition, detail swap/reveal,
+   shared-element-like visual clone, chart pinned tooltip (recipes from the
+   original style.css; the GlassDialog pane itself is never transformed). --- */
+:root { --danger: #c1493d; }
+:root[data-theme='dark'] { --danger: #ff857b; }
+
+.item-layout-ghost {
+  position: fixed !important;
+  z-index: 80;
+  margin: 0 !important;
+  pointer-events: none !important;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+.item-layout-ghost:hover,
+.item-layout-ghost:active { transform: none !important; }
+
+.view-mode-transitioning .item-grid { transition: gap 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+.view-mode-transitioning [data-item-card] {
+  transition: border-radius 320ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+}
+.view-mode-transitioning [data-item-link] {
+  transition: gap 320ms cubic-bezier(0.16, 1, 0.3, 1), padding 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.view-mode-transitioning [data-item-visual] {
+  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1), height 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.history-chart-tooltip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  min-width: max-content;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  transform: translate(-50%, calc(-100% - 10px));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+.history-chart-tooltip strong { font-size: 12px; color: var(--text); }
+.history-chart-tooltip span { color: var(--text-tertiary); font-size: 10px; }
+@media (max-width: 720px) {
+  .history-chart-tooltip { max-width: 150px; }
+}
+
+/* Detail prev/next + swipe: shell stays still, visual travels, copy fades. */
+.detail-content { touch-action: pan-y; }
+.detail-content .detail-visual {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition: transform 230ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+  will-change: transform, opacity;
+}
+.detail-content .detail-copy-section {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition: transform 210ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease;
+  will-change: transform, opacity;
+}
+.detail-content.detail-swap-out-next .detail-visual { transform: translate3d(-28px, 0, 0) scale(0.97); opacity: 0.22; }
+.detail-content.detail-swap-out-previous .detail-visual { transform: translate3d(28px, 0, 0) scale(0.97); opacity: 0.22; }
+.detail-content.detail-swap-in-next .detail-visual { transform: translate3d(34px, 0, 0) scale(0.97); opacity: 0.15; transition: none; }
+.detail-content.detail-swap-in-previous .detail-visual { transform: translate3d(-34px, 0, 0) scale(0.97); opacity: 0.15; transition: none; }
+.detail-content.detail-swap-out-next .detail-copy-section { transform: translate3d(-9px, 0, 0); opacity: 0; }
+.detail-content.detail-swap-out-previous .detail-copy-section { transform: translate3d(9px, 0, 0); opacity: 0; }
+.detail-content.detail-swap-in-next .detail-copy-section { transform: translate3d(11px, 0, 0); opacity: 0; transition: none; }
+.detail-content.detail-swap-in-previous .detail-copy-section { transform: translate3d(-11px, 0, 0); opacity: 0; transition: none; }
+@media (max-width: 720px) {
+  .detail-content.detail-swap-out-next .detail-visual { transform: translate3d(-22px, 0, 0) scale(0.975); }
+  .detail-content.detail-swap-out-previous .detail-visual { transform: translate3d(22px, 0, 0) scale(0.975); }
+  .detail-content.detail-swap-in-next .detail-visual { transform: translate3d(26px, 0, 0) scale(0.975); }
+  .detail-content.detail-swap-in-previous .detail-visual { transform: translate3d(-26px, 0, 0) scale(0.975); }
+}
+
+/* Detail sections stagger in on open (animateDetailSectionsIn). */
+@keyframes detail-section-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.detail-reveal .detail-copy-section,
+.detail-reveal .detail-visual {
+  animation: detail-section-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Card-to-dialog continuity: clone of the card visual flies to the dialog
+   visual while the real one waits offset (original .shared-visual-clone). */
+.shared-visual-clone {
+  position: fixed;
+  z-index: 2147483647;
+  margin: 0;
+  pointer-events: none;
+  transform: translateZ(0);
+  transition: left 280ms cubic-bezier(0.2, 0.8, 0.2, 1), top 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 280ms cubic-bezier(0.2, 0.8, 0.2, 1), height 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 280ms ease, box-shadow 280ms ease;
+}
+.detail-visual.shared-transition-target {
+  opacity: 0.3;
+  transform: translate3d(var(--shared-x, 0), var(--shared-y, 0), 0) scale(var(--shared-scale, 0.82));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item-layout-ghost,
+  .view-mode-transitioning .item-grid,
+  .view-mode-transitioning [data-item-card],
+  .view-mode-transitioning [data-item-link],
+  .view-mode-transitioning [data-item-visual],
+  .detail-content .detail-visual,
+  .detail-content .detail-copy-section,
+  .shared-visual-clone { transition-duration: 1ms !important; }
+  .detail-reveal .detail-copy-section,
+  .detail-reveal .detail-visual { animation: none; }
+}
