@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
@@ -16,7 +16,7 @@ import {
   type RestorePlanResult,
   type ThemePref,
 } from '@/components/dialogs'
-import { ArrowUpIcon, FilterIcon, GearIcon, HeartIcon, SearchIcon } from '@/components/icons'
+import { ArrowUpIcon, ChevronDownIcon, FilterIcon, GearIcon, HeartIcon, SearchIcon } from '@/components/icons'
 import { makeFormatters } from '@/lib/format'
 import { buildStateSearch, parseStateFromSearch } from '@/lib/url-state'
 import { STRINGS, type Lang } from '@/lib/i18n'
@@ -757,6 +757,10 @@ export default function App() {
 
   // ---- sticky toolbar + scroll-top (same thresholds as the original) ----
   const [showSticky, setShowSticky] = useState(false)
+  const [stickyMounted, setStickyMounted] = useState(false)
+  useEffect(() => {
+    if (showSticky) setStickyMounted(true)
+  }, [showSticky])
   const [showScrollTop, setShowScrollTop] = useState(false)
   useEffect(() => {
     let ticking = false
@@ -976,13 +980,17 @@ export default function App() {
     <div className={`relative min-h-dvh ${viewTransitioning ? 'view-mode-transitioning' : ''}`}>
       <div className="ambient" aria-hidden />
 
-      {/* Sticky toolbar: real glass controls floating over the list. */}
+      {/* Sticky toolbar: real glass controls floating over the list.
+          Mounted lazily on first show and kept mounted after: three glass
+          surfaces sitting invisible from page load still re-snapshot the
+          list DOM on scroll/layout shifts. */}
       <div
         className={`pointer-events-none fixed inset-x-0 top-3 z-40 flex justify-center px-3 transition-all duration-300 ${
           showSticky ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0'
         }`}
         aria-hidden={!showSticky}
       >
+        {stickyMounted && (
         <div className={`flex max-w-full min-w-0 items-center gap-2 ${showSticky ? 'pointer-events-auto' : ''}`}>
           <StickySearch
             value={state.query}
@@ -1012,6 +1020,7 @@ export default function App() {
             tabIndex={showSticky ? 0 : -1}
           />
         </div>
+        )}
       </div>
 
       <main className="relative z-10 mx-auto w-[min(1040px,calc(100%-32px))] pt-[max(24px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))]">
@@ -1098,23 +1107,18 @@ export default function App() {
               <p className="text-sm text-ink2">{items.length === 0 ? t.emptyAll : t.emptyFiltered}</p>
             </div>
           ) : (
-            <div className={`item-grid grid grid-cols-2 max-md:grid-cols-1 ${state.view === 'compact' ? 'gap-2' : 'gap-2.5'}`}>
-              {visibleItems.map((item) => (
-                <ItemCard
-                  key={getItemKey(item)}
-                  item={item}
-                  mock={mock}
-                  t={t}
-                  fmt={fmt}
-                  compact={state.view === 'compact'}
-                  budgetMode={budgetMode}
-                  budgetSelected={selectedKeys.has(getItemKey(item))}
-                  onOpen={handleOpenCard}
-                  onToggleBudget={toggleBudgetItem}
-                  onPointerDownCard={handlePointerDownCard}
-                />
-              ))}
-            </div>
+            <ItemGrid
+              items={visibleItems}
+              mock={mock}
+              t={t}
+              fmt={fmt}
+              compact={state.view === 'compact'}
+              budgetMode={budgetMode}
+              selectedKeys={selectedKeys}
+              onOpen={handleOpenCard}
+              onToggleBudget={toggleBudgetItem}
+              onPointerDownCard={handlePointerDownCard}
+            />
           )}
           </div>
         </section>
@@ -1296,6 +1300,41 @@ export default function App() {
 }
 
 
+// Memoised grid: opening/closing the filter panel (or other chrome state)
+// re-renders App, but with stable props this skips walking all 147 cards.
+const ItemGrid = memo(function ItemGrid(props: {
+  items: WishlistItem[]
+  mock: boolean
+  t: (typeof STRINGS)['ja']
+  fmt: ReturnType<typeof makeFormatters>
+  compact: boolean
+  budgetMode: boolean
+  selectedKeys: Set<string>
+  onOpen: (item: WishlistItem, via: 'pointer' | 'keyboard') => void
+  onToggleBudget: (item: WishlistItem) => void
+  onPointerDownCard: (item: WishlistItem, card: HTMLElement) => void
+}) {
+  return (
+    <div className={`item-grid grid grid-cols-2 max-md:grid-cols-1 ${props.compact ? 'gap-2' : 'gap-2.5'}`}>
+      {props.items.map((item) => (
+        <ItemCard
+          key={getItemKey(item)}
+          item={item}
+          mock={props.mock}
+          t={props.t}
+          fmt={props.fmt}
+          compact={props.compact}
+          budgetMode={props.budgetMode}
+          budgetSelected={props.selectedKeys.has(getItemKey(item))}
+          onOpen={props.onOpen}
+          onToggleBudget={props.onToggleBudget}
+          onPointerDownCard={props.onPointerDownCard}
+        />
+      ))}
+    </div>
+  )
+})
+
 function StickySearch(props: {
   value: string
   onChange: (value: string) => void
@@ -1317,6 +1356,38 @@ function StickySearch(props: {
       className="w-52 min-w-0 max-w-full sm:w-72"
       aria-label={props.placeholder}
     />
+  )
+}
+
+// Native select in pill-field clothing for the filter panel: same look as
+// GlassSelect's trigger, but mounting it costs no WebGL surface and no DOM
+// snapshot, and iOS gets its native picker.
+function PillSelect(props: {
+  label: string
+  value: string
+  onValueChange: (value: string) => void
+  options: Array<{ value: string; label: string }>
+}) {
+  return (
+    <label className="flex min-w-0 flex-col gap-1">
+      <span className="text-sm font-medium text-ink">{props.label}</span>
+      <span className="pill-field w-full">
+        <select
+          value={props.value}
+          onChange={(e) => props.onValueChange(e.target.value)}
+          aria-label={props.label}
+        >
+          {props.options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden className="pill-field-chevron">
+          <ChevronDownIcon />
+        </span>
+      </span>
+    </label>
   )
 }
 
@@ -1380,17 +1451,18 @@ function Controls({
           className="w-52! min-w-0 max-sm:w-auto! max-sm:flex-1"
         />
         <span className="relative">
-          <GlassButton
-            size="lg"
+          {/* CSS pill, not GlassButton: pressing a glass surface snapshots
+              the whole 147-card DOM behind it, which made opening this
+              panel feel heavy on iPhone. Same solid/translucent look. */}
+          <button
+            type="button"
             aria-expanded={filtersOpen}
-            icon={<FilterIcon />}
-            iconPosition="start"
-            material={filtersOpen || advancedCount > 0 ? 'tinted' : 'clear'}
-            className={filtersOpen || advancedCount > 0 ? 'bg-neutral-900 text-white dark:bg-white dark:text-black' : ''}
+            className={`pill-button pill-button-lg ${filtersOpen || advancedCount > 0 ? 'pill-button-active' : ''}`}
             onClick={onToggleFilters}
           >
+            <FilterIcon />
             {t.filters}
-          </GlassButton>
+          </button>
           {advancedCount > 0 && (
             <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-black">
               {advancedCount}
@@ -1400,41 +1472,43 @@ function Controls({
       </div>
 
       {filtersOpen && (
-        <div className="frosted-panel mt-3 grid gap-5 rounded-[28px] p-5 md:grid-cols-2">
+        <div className="filter-panel mt-3 grid gap-5 rounded-[28px] p-5 md:grid-cols-2">
           <section className="min-w-0">
             <h2 className="text-sm font-semibold text-ink">{t.priceRange}</h2>
             <p className="mt-0.5 text-[13px] text-ink2">{t.priceRangeDesc}</p>
             <div className="mt-3 flex items-end gap-2">
               <label className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-ink2">{t.minimum}</span>
-                <GlassInput
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1}
-                  placeholder="0"
-                  start="¥"
-                  value={state.minPrice === null ? '' : String(state.minPrice)}
-                  onValueChange={(v) => patch({ minPrice: parseNumber(v) })}
-                  className="w-full! min-w-0 max-w-full"
-                  aria-label={t.minimum}
-                />
+                <span className="pill-field w-full">
+                  <span aria-hidden className="pill-field-prefix">¥</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    placeholder="0"
+                    value={state.minPrice === null ? '' : String(state.minPrice)}
+                    onChange={(e) => patch({ minPrice: parseNumber(e.target.value) })}
+                    aria-label={t.minimum}
+                  />
+                </span>
               </label>
               <span aria-hidden className="pb-2.5 text-ink3">–</span>
               <label className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-xs font-semibold text-ink2">{t.maximum}</span>
-                <GlassInput
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1}
-                  placeholder={t.noLimit}
-                  start="¥"
-                  value={state.maxPrice === null ? '' : String(state.maxPrice)}
-                  onValueChange={(v) => patch({ maxPrice: parseNumber(v) })}
-                  className="w-full! min-w-0 max-w-full"
-                  aria-label={t.maximum}
-                />
+                <span className="pill-field w-full">
+                  <span aria-hidden className="pill-field-prefix">¥</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1}
+                    placeholder={t.noLimit}
+                    value={state.maxPrice === null ? '' : String(state.maxPrice)}
+                    onChange={(e) => patch({ maxPrice: parseNumber(e.target.value) })}
+                    aria-label={t.maximum}
+                  />
+                </span>
               </label>
             </div>
             <div className="mt-3 flex flex-wrap gap-2" aria-label={t.priceRange}>
@@ -1481,19 +1555,17 @@ function Controls({
             <h2 className="text-sm font-semibold text-ink">{t.itemData}</h2>
             <p className="mt-0.5 text-[13px] text-ink2">{t.itemDataDesc}</p>
             <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
-              <GlassSelect
+              <PillSelect
                 label={t.price}
                 value={state.priceStatus}
-                onValueChange={(v) => v && patch({ priceStatus: v as FilterState['priceStatus'] })}
+                onValueChange={(v) => patch({ priceStatus: v as FilterState['priceStatus'] })}
                 options={Object.entries(t.priceStatuses).map(([value, label]) => ({ value, label }))}
-                className="w-full! min-w-0 max-w-full"
               />
-              <GlassSelect
+              <PillSelect
                 label={t.image}
                 value={state.imageStatus}
-                onValueChange={(v) => v && patch({ imageStatus: v as FilterState['imageStatus'] })}
+                onValueChange={(v) => patch({ imageStatus: v as FilterState['imageStatus'] })}
                 options={Object.entries(t.imageStatuses).map(([value, label]) => ({ value, label }))}
-                className="w-full! min-w-0 max-w-full"
               />
             </div>
             <p className="mt-2 text-xs text-ink3">{t.historyHint}</p>
@@ -1508,7 +1580,7 @@ function Controls({
   )
 }
 
-function SummaryTicker({
+const SummaryTicker = memo(function SummaryTicker({
   stats,
   t,
   fmt,
@@ -1598,4 +1670,4 @@ function SummaryTicker({
       </GlassCard>
     </section>
   )
-}
+})

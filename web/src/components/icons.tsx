@@ -41,6 +41,12 @@ export const ChevronLeftIcon = () => (
   </svg>
 )
 
+export const ChevronDownIcon = () => (
+  <svg {...base}>
+    <path d="M6 9l6 6 6-6" />
+  </svg>
+)
+
 export const ArrowUpIcon = () => (
   <svg {...base} strokeWidth={2}>
     <path d="M6 14l6-6 6 6" />
