@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { GlassButton, GlassTabs } from '@/components/liquid-glass'
 import {
@@ -71,10 +71,40 @@ function DialogShell({
   footer?: ReactNode
   contentRef?: React.RefObject<HTMLDivElement | null>
 }) {
+  // The kit pane is `h-fit max-h-[calc(100dvh-2rem)] flex-col`. A scroll
+  // child sized with flex-1 (flex-basis: 0%) collapses to zero height in
+  // iOS Safari's fit-content flex-column sizing, leaving an empty dialog
+  // body (settings on Kotaro's iPhone, 2026-12-25). So the scroll area
+  // sizes from its content (basis auto) and is capped by an explicit
+  // max-height: viewport minus the measured header/headerExtra/footer
+  // chrome, pane padding (23px top + 14px bottom) and 16px gaps.
+  const headerRef = useRef<HTMLDivElement | null>(null)
+  const extraRef = useRef<HTMLDivElement | null>(null)
+  const footerRef = useRef<HTMLDivElement | null>(null)
+  const [chromeHeight, setChromeHeight] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (!open) return
+    const measure = () => {
+      const parts = [headerRef.current, extraRef.current, footerRef.current].filter(
+        (el): el is HTMLDivElement => el !== null,
+      )
+      if (parts.length === 0) return
+      const gaps = 16 * parts.length // gap before/after each chrome part + scroll area
+      const total = parts.reduce((sum, el) => sum + el.offsetHeight, 0) + 23 + 14 + gaps
+      setChromeHeight((prev) => (prev === total ? prev : total))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    for (const el of [headerRef.current, extraRef.current, footerRef.current]) {
+      if (el) observer.observe(el)
+    }
+    return () => observer.disconnect()
+  }, [open, headerExtra, footer])
+
   return (
     <GlassDialog open={open} onOpenChange={onOpenChange}>
       <GlassDialogContent className={widthClass}>
-        <div className="flex shrink-0 items-start justify-between gap-3">
+        <div ref={headerRef} className="flex shrink-0 items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-bold tracking-[0.15em] text-ink3">{eyebrow}</p>
             <GlassDialogTitle className="mt-1 text-xl! leading-tight!">{title}</GlassDialogTitle>
@@ -91,9 +121,27 @@ function DialogShell({
             <CloseIcon />
           </button>
         </div>
-        {headerExtra}
-        <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">{children}</div>
-        {footer}
+        {headerExtra ? (
+          <div ref={extraRef} className="shrink-0">
+            {headerExtra}
+          </div>
+        ) : null}
+        <div
+          ref={contentRef}
+          className="min-h-0 max-h-[calc(100dvh-13rem)] shrink overflow-y-auto overscroll-contain pr-0.5"
+          style={
+            chromeHeight === null
+              ? undefined
+              : { maxHeight: `max(8rem, calc(100dvh - 2rem - ${chromeHeight}px))` }
+          }
+        >
+          {children}
+        </div>
+        {footer ? (
+          <div ref={footerRef} className="shrink-0">
+            {footer}
+          </div>
+        ) : null}
       </GlassDialogContent>
     </GlassDialog>
   )
