@@ -30,6 +30,8 @@
   --drop: #16833b;
   --rise: #b1432e;
   --shadow: 0 10px 30px rgba(31, 38, 76, 0.12), 0 2px 8px rgba(31, 38, 76, 0.07);
+  --pane: rgba(248, 249, 253, 0.94);
+  --pane-2: rgba(233, 237, 246, 0.9);
 }
 
 :root[data-theme='dark'] {
@@ -45,6 +47,8 @@
   --drop: #52c878;
   --rise: #ef8068;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --pane: rgba(26, 28, 44, 0.95);
+  --pane-2: rgba(18, 20, 34, 0.93);
 }
 
 html {
@@ -117,7 +121,10 @@ body {
 .frosted-card {
   background: linear-gradient(160deg, var(--surface-solid), var(--surface));
   border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  box-shadow: 0 4px 14px rgba(31, 38, 76, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+:root[data-theme='dark'] .frosted-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 /* Off-screen cards skip layout/paint entirely (147-item lists). The `auto`
@@ -187,10 +194,11 @@ body {
 }
 
 .frosted-panel {
-  background: var(--surface-secondary);
+  /* No backdrop-filter: blur surfaces over the scrolling list were an iOS
+     FPS cost, and inside dialogs they re-blurred on every scroll frame.
+     Translucent gradient + border keeps the frosted read. */
+  background: linear-gradient(160deg, var(--surface-solid), var(--surface-secondary));
   border: 1px solid var(--border);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
 }
 
 /* Filter panel: same frosted look as .frosted-panel but no backdrop-filter.
@@ -224,7 +232,7 @@ body {
     inset 0 -1px 0 rgba(0, 0, 0, 0.05),
     0 1px 3px rgba(31, 38, 76, 0.14);
   color: #171717;
-  font-size: 15px;
+  font-size: 16px;
 }
 .pill-field:focus-within { box-shadow: 0 0 0 2px #3291ff; }
 .pill-field input,
@@ -411,4 +419,162 @@ input[type='number'] {
   .shared-visual-clone { transition-duration: 1ms !important; }
   .detail-reveal .detail-copy-section,
   .detail-reveal .detail-visual { animation: none; }
+}
+
+/* --- CSS replacements for the WebGL glass kit (2026-12-26) ---
+   Every glass surface re-snapshotted the 147-item list DOM on layout/list
+   changes and dropped FPS on iPhone, including the moment Settings opened.
+   All interactive surfaces are CSS now: same translucent gradient, specular
+   top edge, pill shapes and solid active states, no canvas, no snapshot,
+   no backdrop-filter over the scrolling list. */
+@media (min-width: 640px) {
+  .pill-field { font-size: 15px; }
+}
+.pill-field-lg { height: 3rem; padding: 0 1.125rem; }
+.pill-field:has(input:disabled) { opacity: 0.45; }
+.pill-field input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; }
+.pill-field-clear {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.pill-field-clear svg { width: 0.75rem; height: 0.75rem; }
+:root[data-theme='dark'] .pill-field-clear { background: rgba(255, 255, 255, 0.14); }
+
+/* Segmented tabs (wishlist lists, view/language/theme pickers). */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.34));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 1px 3px rgba(31, 38, 76, 0.12);
+}
+/* Wishlist tab bar scroller. Horizontal swipe pans the bar; vertical drag
+   still scrolls the page (browser direction-locks via touch-action), but the
+   bar itself never scrolls/rubber-bands vertically, and hitting either end
+   doesn't chain into a page horizontal scroll or back-swipe. */
+.tab-bar-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-inline: 12px;
+}
+/* The pill track must span every tab: .segmented's max-width:100% capped it
+   at the viewport, leaving overflowed tabs floating without a track. */
+.tab-bar-scroll .segmented {
+  width: max-content;
+  max-width: none;
+  margin-right: 8px;
+}
+.tab-bar-scroll .segmented-tab {
+  flex: 0 0 auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.segmented-tab {
+  height: 2rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  outline: none;
+  transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.segmented-tab:active { transform: scale(0.97); }
+.segmented-tab:focus-visible { box-shadow: 0 0 0 2px #3291ff; }
+.segmented-lg .segmented-tab { height: 2.5rem; padding: 0 1.15rem; font-size: 15px; }
+.segmented-tab-active {
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-theme='dark'] .segmented {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 1px 3px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme='dark'] .segmented-tab-active { background: #fff; color: #000; }
+@media (prefers-reduced-motion: reduce) {
+  .segmented-tab { transition: none; }
+  .segmented-tab:active { transform: none; }
+}
+
+/* Floating CSS card (summary ticker, budget bar). */
+.css-card {
+  background: linear-gradient(160deg, var(--surface-solid), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 8px 24px rgba(31, 38, 76, 0.14);
+}
+:root[data-theme='dark'] .css-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Dialogs: dim backdrop + near-opaque gradient pane, no backdrop blur.
+   The pane keeps the kit's geometry (38px radius, 23/22/14 padding, 16px
+   gaps, h-fit capped at 100dvh-2rem) so the measured-chrome scroll-area
+   sizing from the iOS empty-body fix works unchanged. */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 18, 32, 0.42);
+  animation: dialog-fade-in 180ms ease;
+}
+:root[data-theme='dark'] .dialog-backdrop { background: rgba(4, 5, 12, 0.55); }
+.dialog-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100dvh - 2rem);
+  padding: 23px 22px 14px;
+  border-radius: 38px;
+  border: 1px solid var(--border);
+  background: linear-gradient(165deg, var(--pane), var(--pane-2));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 24px 60px rgba(10, 12, 30, 0.35);
+  color: var(--text);
+  outline: none;
+  animation: dialog-pane-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes dialog-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dialog-pane-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-backdrop, .dialog-pane { animation: none; }
 }

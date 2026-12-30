@@ -197,71 +197,90 @@ export function filterItems(items: WishlistItem[], state: FilterState, locale: s
   })
 }
 
-function comparePrices(first: WishlistItem, second: WishlistItem, direction: number): number {
-  const firstPrice = getPrice(first)
-  const secondPrice = getPrice(second)
-  if (firstPrice === null && secondPrice === null) {
-    return parseDateTime(second.created_at) - parseDateTime(first.created_at)
-  }
-  if (firstPrice === null) return 1
-  if (secondPrice === null) return -1
-  return (firstPrice - secondPrice) * direction
+// Sort keys are precomputed once per item (decorate-sort-undecorate):
+// comparators previously re-parsed dates / rebuilt price-history info on
+// every comparison (~1,000x for 147 items). Comparator logic and tie
+// behaviour are unchanged; Array.sort is stable, so equal keys keep the
+// original order exactly as before.
+interface SortKeys {
+  item: WishlistItem
+  created: number
+  price: number | null
+  change: number | null
+  rank: number
+  title: string
+  list: string
 }
 
-function comparePriceChanges(first: WishlistItem, second: WishlistItem, direction: number): number {
-  const firstChange = getPriceHistoryInfo(first).change
-  const secondChange = getPriceHistoryInfo(second).change
-  if (firstChange === null && secondChange !== null) return 1
-  if (secondChange === null && firstChange !== null) return -1
-  if (firstChange !== null && secondChange !== null) {
-    const difference = (firstChange - secondChange) * direction
+function comparePrices(first: SortKeys, second: SortKeys, direction: number): number {
+  if (first.price === null && second.price === null) {
+    return second.created - first.created
+  }
+  if (first.price === null) return 1
+  if (second.price === null) return -1
+  return (first.price - second.price) * direction
+}
+
+function comparePriceChanges(first: SortKeys, second: SortKeys, direction: number): number {
+  if (first.change === null && second.change !== null) return 1
+  if (second.change === null && first.change !== null) return -1
+  if (first.change !== null && second.change !== null) {
+    const difference = (first.change - second.change) * direction
     if (difference !== 0) return difference
   }
-  return parseDateTime(second.created_at) - parseDateTime(first.created_at)
+  return second.created - first.created
 }
 
 export function sortItems(items: WishlistItem[], sort: SortKey, locale: string): WishlistItem[] {
-  const sorted = [...items]
   const collator = new Intl.Collator(locale, { sensitivity: 'base' })
+  const decorated: SortKeys[] = items.map((item) => ({
+    item,
+    created: parseDateTime(item.created_at),
+    price: getPrice(item),
+    change: getPriceHistoryInfo(item).change,
+    rank: getPriorityRank(item.priority),
+    title: String(item.title ?? item.asin ?? ''),
+    list: String(item.wishlist_name ?? ''),
+  }))
   switch (sort) {
     case 'oldest':
-      sorted.sort((a, b) => parseDateTime(a.created_at) - parseDateTime(b.created_at))
+      decorated.sort((a, b) => a.created - b.created)
       break
     case 'price-asc':
-      sorted.sort((a, b) => comparePrices(a, b, 1))
+      decorated.sort((a, b) => comparePrices(a, b, 1))
       break
     case 'price-desc':
-      sorted.sort((a, b) => comparePrices(a, b, -1))
+      decorated.sort((a, b) => comparePrices(a, b, -1))
       break
     case 'price-drop':
-      sorted.sort((a, b) => comparePriceChanges(a, b, 1))
+      decorated.sort((a, b) => comparePriceChanges(a, b, 1))
       break
     case 'price-rise':
-      sorted.sort((a, b) => comparePriceChanges(a, b, -1))
+      decorated.sort((a, b) => comparePriceChanges(a, b, -1))
       break
     case 'title-asc':
-      sorted.sort((a, b) => collator.compare(String(a.title ?? a.asin ?? ''), String(b.title ?? b.asin ?? '')))
+      decorated.sort((a, b) => collator.compare(a.title, b.title))
       break
     case 'title-desc':
-      sorted.sort((a, b) => collator.compare(String(b.title ?? b.asin ?? ''), String(a.title ?? a.asin ?? '')))
+      decorated.sort((a, b) => collator.compare(b.title, a.title))
       break
     case 'priority':
-      sorted.sort((a, b) => {
-        const rank = getPriorityRank(b.priority) - getPriorityRank(a.priority)
-        return rank !== 0 ? rank : parseDateTime(b.created_at) - parseDateTime(a.created_at)
+      decorated.sort((a, b) => {
+        const rank = b.rank - a.rank
+        return rank !== 0 ? rank : b.created - a.created
       })
       break
     case 'wishlist':
-      sorted.sort((a, b) => {
-        const list = collator.compare(String(a.wishlist_name ?? ''), String(b.wishlist_name ?? ''))
+      decorated.sort((a, b) => {
+        const list = collator.compare(a.list, b.list)
         if (list !== 0) return list
-        return String(a.title ?? a.asin ?? '').localeCompare(String(b.title ?? b.asin ?? ''), undefined, { sensitivity: 'base' })
+        return a.title.localeCompare(b.title, undefined, { sensitivity: 'base' })
       })
       break
     default:
-      sorted.sort((a, b) => parseDateTime(b.created_at) - parseDateTime(a.created_at))
+      decorated.sort((a, b) => b.created - a.created)
   }
-  return sorted
+  return decorated.map((entry) => entry.item)
 }
 
 export function getVisibleStats(items: WishlistItem[]) {

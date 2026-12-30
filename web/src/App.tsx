@@ -1,8 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
-import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
-import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { PillInput, PillSelect, SegmentedTabs } from '@/components/controls'
 import { ItemCard } from '@/components/cards'
 import {
   BudgetAutoDialog,
@@ -16,7 +14,7 @@ import {
   type RestorePlanResult,
   type ThemePref,
 } from '@/components/dialogs'
-import { ArrowUpIcon, ChevronDownIcon, FilterIcon, GearIcon, HeartIcon, SearchIcon } from '@/components/icons'
+import { ArrowUpIcon, FilterIcon, GearIcon, HeartIcon, SearchIcon } from '@/components/icons'
 import { makeFormatters } from '@/lib/format'
 import { buildStateSearch, parseStateFromSearch } from '@/lib/url-state'
 import { STRINGS, type Lang } from '@/lib/i18n'
@@ -87,6 +85,11 @@ const MAX_LAYOUT_EXIT_GHOSTS = 6
 // cost more than they are worth on a phone; filter/sort/list presses must
 // feel instant with a 100+ item list, so layout changes just apply.
 const FLIP_MAX_ITEMS = 60
+// 16, not 48: a sort/filter change mounts a whole fresh window of cards
+// synchronously, and 48 mounts was a ~100ms long task at 4x CPU throttle
+// (the 「sortがモッサリ」 cost). 16 covers ~2.5 phone screens; the sentinel
+// reveals more well before the user reaches the end.
+const REVEAL_STEP = 16
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
@@ -177,11 +180,39 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source])
 
+  // Filter and sort memoized separately: a sort change must not re-run the
+  // filter pass (and a view/budget state change must not re-sort).
+  const filteredItems = useMemo(
+    () => filterItems(items, state, fmt.locale),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, state.list, state.query, state.minPrice, state.maxPrice, state.priceStatus, state.imageStatus, state.priorities, fmt.locale],
+  )
   const visibleItems = useMemo(
-    () => sortItems(filterItems(items, state, fmt.locale), state.sort, fmt.locale),
-    [items, state, fmt.locale],
+    () => sortItems(filteredItems, state.sort, fmt.locale),
+    [filteredItems, state.sort, fmt.locale],
   )
   const stats = useMemo(() => getVisibleStats(visibleItems), [visibleItems])
+
+  // Rendered-card window: mounting all 147 cards (~3,900 DOM nodes) makes
+  // every layout/list change and scroll frame pay for the whole list on
+  // iPhone. Render one window, reveal more as the sentinel approaches. Counts,
+  // filters, sort, budget selection, random and detail prev/next all keep
+  // operating on the full visibleItems list — only DOM mounting is capped.
+  // Reset the window in the same render as the list change (adjust-state-
+  // during-render pattern). The previous useEffect reset rendered twice:
+  // first the new order at the old reveal count (up to all 147 cards after
+  // scrolling deep), then again at REVEAL_STEP.
+  const [reveal, setReveal] = useState<{ items: WishlistItem[]; count: number }>({
+    items: visibleItems,
+    count: REVEAL_STEP,
+  })
+  if (reveal.items !== visibleItems) {
+    setReveal({ items: visibleItems, count: REVEAL_STEP })
+  }
+  const revealCount = reveal.items === visibleItems ? reveal.count : REVEAL_STEP
+  const revealMore = useCallback(() => {
+    setReveal((r) => ({ items: r.items, count: r.count + REVEAL_STEP }))
+  }, [])
   const advancedCount = getAdvancedFilterCount(state)
   const activeListName = state.list === 'all' ? t.all : (lists.get(state.list) ?? t.all)
 
@@ -362,7 +393,7 @@ export default function App() {
 
   // Shared-element-like transition: a clone of the card visual flies to the
   // dialog visual (original .shared-visual-clone / .shared-transition-target
-  // recipe; the original app.js ships the CSS but no driver). The GlassDialog
+  // recipe; the original app.js ships the CSS but no driver). The dialog
   // pane itself is never transformed; the clone targets the measured dialog
   // visual while the pane settles, so it lands approximately, not tracked.
   useEffect(() => {
@@ -805,7 +836,7 @@ export default function App() {
   // transitions on the existing cards instead (setViewModeAnimated).
   const gridRef = useRef<HTMLDivElement | null>(null)
   const layoutRef = useRef(new Map<string, { rect: DOMRect; node: HTMLElement }>())
-  const layoutSigRef = useRef<{ keys: string; budgetMode: boolean; query: string } | null>(null)
+  const layoutSigRef = useRef<{ keys: string | null; budgetMode: boolean; query: string } | null>(null)
   const layoutSeqRef = useRef(0)
   const [viewTransitioning, setViewTransitioning] = useState(false)
   const viewTimerRef = useRef<number | null>(null)
@@ -830,7 +861,9 @@ export default function App() {
   useLayoutEffect(() => {
     if (visibleItems.length > FLIP_MAX_ITEMS) {
       layoutRef.current = new Map()
-      layoutSigRef.current = { keys: visibleItems.map(getItemKey).join('\n'), budgetMode, query: state.query }
+      // keys: null = "over the FLIP cap"; joining 147 keys on every sort
+      // change was pure waste since nothing animates at this size.
+      layoutSigRef.current = { keys: null, budgetMode, query: state.query }
       return
     }
     const container = gridRef.current
@@ -846,7 +879,7 @@ export default function App() {
     const prevSig = layoutSigRef.current
     const prevLayout = layoutRef.current
     const changed =
-      prevSig !== null && (prevSig.keys !== keys || prevSig.budgetMode !== budgetMode)
+      prevSig !== null && prevSig.keys !== null && (prevSig.keys !== keys || prevSig.budgetMode !== budgetMode)
 
     if (changed && !reducedMotion()) {
       const sequence = ++layoutSeqRef.current
@@ -999,26 +1032,30 @@ export default function App() {
             clearLabel={t.clearSearch}
           />
           <span className="relative">
-            <GlassButton
+            <button
+              type="button"
               aria-label={t.openFilters}
-              className="w-10 px-0!"
-              icon={<FilterIcon />}
+              className="pill-button pill-button-lg w-10 px-0!"
               onClick={openFiltersFromSticky}
               tabIndex={showSticky ? 0 : -1}
-            />
+            >
+              <FilterIcon />
+            </button>
             {advancedCount > 0 && (
               <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-black">
                 {advancedCount}
               </span>
             )}
           </span>
-          <GlassButton
+          <button
+            type="button"
             aria-label={t.openSettings}
-            className="w-10 px-0!"
-            icon={<GearIcon />}
+            className="pill-button pill-button-lg w-10 px-0!"
             onClick={() => setSettingsOpen(true)}
             tabIndex={showSticky ? 0 : -1}
-          />
+          >
+            <GearIcon />
+          </button>
         </div>
         )}
       </div>
@@ -1036,18 +1073,20 @@ export default function App() {
               <span aria-live="polite" className="frosted-panel rounded-full px-3.5 py-2 text-[13px] font-semibold text-ink2">
                 {statusText}
               </span>
-              <GlassButton icon={<GearIcon />} iconPosition="start" onClick={() => setSettingsOpen(true)}>
+              <button type="button" className="pill-button pill-button-md" onClick={() => setSettingsOpen(true)}>
+                <GearIcon />
                 {t.settings}
-              </GlassButton>
+              </button>
             </div>
           </div>
           <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-ink2">{t.intro}</p>
         </header>
 
-        <nav aria-label="Wishlist filters" className="no-scrollbar overflow-x-auto px-1 pt-1 pb-3">
-          <GlassTabs
+        <nav aria-label="Wishlist filters" className="tab-bar-scroll no-scrollbar px-1 pt-1 pb-3">
+          <SegmentedTabs
             aria-label="Wishlist filters"
             size="lg"
+            scrollable
             value={state.list}
             onValueChange={(list) => {
               patch({ list })
@@ -1099,7 +1138,9 @@ export default function App() {
               <p className="text-sm text-ink2">
                 {lang === 'ja' ? t.couldNotLoadItems : loadError || t.couldNotLoadItems}
               </p>
-              <GlassButton onClick={() => void loadItems()}>{t.retry}</GlassButton>
+              <button type="button" className="pill-button pill-button-md pill-button-active" onClick={() => void loadItems()}>
+                {t.retry}
+              </button>
             </div>
           ) : visibleItems.length === 0 ? (
             <div className="frosted-card flex flex-col items-center gap-2 rounded-[22px] px-6 py-14 text-center">
@@ -1109,6 +1150,8 @@ export default function App() {
           ) : (
             <ItemGrid
               items={visibleItems}
+              revealCount={revealCount}
+              onRevealMore={revealMore}
               mock={mock}
               t={t}
               fmt={fmt}
@@ -1129,7 +1172,7 @@ export default function App() {
       {/* Budget floating bar */}
       {selectedItems.length > 0 && !planOpen && !detailItem && !settingsOpen && !randomOpen && !budgetAutoOpen && !savedPlansOpen && (
         <div className="fixed inset-x-0 bottom-[max(16px,env(safe-area-inset-bottom))] z-40 flex justify-center px-3">
-          <GlassCard className="flex items-center gap-4 rounded-full! py-2.5 pr-2.5 pl-5">
+          <div className="css-card flex items-center gap-4 rounded-full py-2.5 pr-2.5 pl-5">
             <div aria-live="polite" className="min-w-0">
               <span className="block text-[10px] font-bold tracking-[0.12em] text-ink3 uppercase">
                 {t.budgetSelection}
@@ -1137,25 +1180,27 @@ export default function App() {
               <strong className="block text-lg leading-tight text-ink">{fmt.compact(budgetTotal)}</strong>
               <small className="block truncate text-xs text-ink2">{budgetStatusText}</small>
             </div>
-            <GlassButton
-              material="tinted"
-              className="bg-accent text-black"
+            <button
+              type="button"
+              className="pill-button pill-button-md border-transparent! bg-accent! text-black!"
               onClick={finishBudgetSelection}
             >
               {t.done}
-            </GlassButton>
-          </GlassCard>
+            </button>
+          </div>
         </div>
       )}
 
       {showScrollTop && (
         <div className={`fixed right-4 z-40 ${selectedItems.length > 0 ? 'bottom-28' : 'bottom-6'}`}>
-          <GlassButton
+          <button
+            type="button"
             aria-label={t.scrollTop}
-            className="w-10 px-0!"
-            icon={<ArrowUpIcon />}
+            className="pill-button pill-button-lg w-10 px-0!"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          />
+          >
+            <ArrowUpIcon />
+          </button>
         </div>
       )}
 
@@ -1304,6 +1349,8 @@ export default function App() {
 // re-renders App, but with stable props this skips walking all 147 cards.
 const ItemGrid = memo(function ItemGrid(props: {
   items: WishlistItem[]
+  revealCount: number
+  onRevealMore: () => void
   mock: boolean
   t: (typeof STRINGS)['ja']
   fmt: ReturnType<typeof makeFormatters>
@@ -1314,24 +1361,44 @@ const ItemGrid = memo(function ItemGrid(props: {
   onToggleBudget: (item: WishlistItem) => void
   onPointerDownCard: (item: WishlistItem, card: HTMLElement) => void
 }) {
+  const shown = props.items.slice(0, props.revealCount)
+  const hasMore = props.revealCount < props.items.length
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
+  const { onRevealMore } = props
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || !hasMore) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) onRevealMore()
+      },
+      { rootMargin: '800px 0px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore, props.revealCount, onRevealMore])
+
   return (
-    <div className={`item-grid grid grid-cols-2 max-md:grid-cols-1 ${props.compact ? 'gap-2' : 'gap-2.5'}`}>
-      {props.items.map((item) => (
-        <ItemCard
-          key={getItemKey(item)}
-          item={item}
-          mock={props.mock}
-          t={props.t}
-          fmt={props.fmt}
-          compact={props.compact}
-          budgetMode={props.budgetMode}
-          budgetSelected={props.selectedKeys.has(getItemKey(item))}
-          onOpen={props.onOpen}
-          onToggleBudget={props.onToggleBudget}
-          onPointerDownCard={props.onPointerDownCard}
-        />
-      ))}
-    </div>
+    <>
+      <div className={`item-grid grid grid-cols-2 max-md:grid-cols-1 ${props.compact ? 'gap-2' : 'gap-2.5'}`}>
+        {shown.map((item) => (
+          <ItemCard
+            key={getItemKey(item)}
+            item={item}
+            mock={props.mock}
+            t={props.t}
+            fmt={props.fmt}
+            compact={props.compact}
+            budgetMode={props.budgetMode}
+            budgetSelected={props.selectedKeys.has(getItemKey(item))}
+            onOpen={props.onOpen}
+            onToggleBudget={props.onToggleBudget}
+            onPointerDownCard={props.onPointerDownCard}
+          />
+        ))}
+      </div>
+      {hasMore && <div ref={sentinelRef} aria-hidden className="h-1" />}
+    </>
   )
 })
 
@@ -1342,7 +1409,7 @@ function StickySearch(props: {
   clearLabel: string
 }) {
   return (
-    <GlassInput
+    <PillInput
       type="search"
       value={props.value}
       onValueChange={props.onChange}
@@ -1356,38 +1423,6 @@ function StickySearch(props: {
       className="w-52 min-w-0 max-w-full sm:w-72"
       aria-label={props.placeholder}
     />
-  )
-}
-
-// Native select in pill-field clothing for the filter panel: same look as
-// GlassSelect's trigger, but mounting it costs no WebGL surface and no DOM
-// snapshot, and iOS gets its native picker.
-function PillSelect(props: {
-  label: string
-  value: string
-  onValueChange: (value: string) => void
-  options: Array<{ value: string; label: string }>
-}) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1">
-      <span className="text-sm font-medium text-ink">{props.label}</span>
-      <span className="pill-field w-full">
-        <select
-          value={props.value}
-          onChange={(e) => props.onValueChange(e.target.value)}
-          aria-label={props.label}
-        >
-          {props.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <span aria-hidden className="pill-field-chevron">
-          <ChevronDownIcon />
-        </span>
-      </span>
-    </label>
   )
 }
 
@@ -1428,7 +1463,7 @@ function Controls({
   return (
     <div>
       <div className="flex flex-wrap items-end gap-2">
-        <GlassInput
+        <PillInput
           size="lg"
           type="search"
           value={state.query}
@@ -1443,10 +1478,10 @@ function Controls({
           className="w-full min-w-0 flex-1 max-sm:basis-full"
           aria-label={t.searchPlaceholder}
         />
-        <GlassSelect
+        <PillSelect
           label={t.sort}
           value={state.sort}
-          onValueChange={(v) => v && patch({ sort: v as SortKey })}
+          onValueChange={(v) => patch({ sort: v as SortKey })}
           options={Object.entries(t.sorts).map(([value, label]) => ({ value, label }))}
           className="w-52! min-w-0 max-sm:w-auto! max-sm:flex-1"
         />
@@ -1653,7 +1688,7 @@ const SummaryTicker = memo(function SummaryTicker({
 
   return (
     <section aria-label={t.total} className="px-1 pt-4">
-      <GlassCard className="overflow-hidden rounded-full! px-5 py-3">
+      <div className="css-card overflow-hidden rounded-full px-5 py-3">
         <div ref={containerRef} className="overflow-hidden">
           <div
             className="ticker-track"
@@ -1667,7 +1702,7 @@ const SummaryTicker = memo(function SummaryTicker({
             {Array.from({ length: layout.copies }).map((_, i) => group(i, i > 0))}
           </div>
         </div>
-      </GlassCard>
+      </div>
     </section>
   )
 })

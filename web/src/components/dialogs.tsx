@@ -1,14 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
-import { GlassButton, GlassTabs } from '@/components/liquid-glass'
-import {
-  GlassDialog,
-  GlassDialogContent,
-  GlassDialogDescription,
-  GlassDialogTitle,
-} from '@/components/liquid-glass/glass-dialog'
-import { GlassInput } from '@/components/liquid-glass/glass-input'
-import { GlassSelect } from '@/components/liquid-glass/glass-select'
+import { PillInput, PillSelect, SegmentedTabs } from './controls'
 import type { Formatters } from '@/lib/format'
 import type { Strings } from '@/lib/i18n'
 import type {
@@ -46,6 +39,11 @@ import {
   TrendUpIcon,
 } from './icons'
 
+// Open-dialog stack so Escape / Tab trapping only act on the topmost dialog
+// (the confirm dialog opens above the plan / saved-plans dialogs).
+const dialogStack: string[] = []
+let scrollLockCount = 0
+
 function DialogShell({
   open,
   onOpenChange,
@@ -71,17 +69,27 @@ function DialogShell({
   footer?: ReactNode
   contentRef?: React.RefObject<HTMLDivElement | null>
 }) {
-  // The kit pane is `h-fit max-h-[calc(100dvh-2rem)] flex-col`. A scroll
-  // child sized with flex-1 (flex-basis: 0%) collapses to zero height in
-  // iOS Safari's fit-content flex-column sizing, leaving an empty dialog
-  // body (settings on Kotaro's iPhone, 2026-12-25). So the scroll area
-  // sizes from its content (basis auto) and is capped by an explicit
-  // max-height: viewport minus the measured header/headerExtra/footer
-  // chrome, pane padding (23px top + 14px bottom) and 16px gaps.
+  // CSS dialog (was the kit glass dialog): mounting WebGL glass surfaces for
+  // the pane + tabs/inputs inside re-snapshotted the 147-item list DOM and
+  // dropped FPS the moment Settings opened on iPhone. Same geometry as the
+  // kit pane (38px radius, 23/22/14 padding, 16px gaps, h-fit capped at
+  // 100dvh-2rem) with a near-opaque gradient and dim backdrop, no blur.
+  //
+  // The scroll area sizes from its content (basis auto) and is capped by an
+  // explicit max-height: viewport minus the measured header/headerExtra/
+  // footer chrome, pane padding (23px top + 14px bottom) and 16px gaps.
+  // A flex-1 (flex-basis: 0%) scroll child collapses to zero height in
+  // iOS Safari's fit-content flex-column sizing — that was the empty
+  // settings body on Kotaro's iPhone (2026-12-25); do not regress it.
   const headerRef = useRef<HTMLDivElement | null>(null)
   const extraRef = useRef<HTMLDivElement | null>(null)
   const footerRef = useRef<HTMLDivElement | null>(null)
+  const paneRef = useRef<HTMLDivElement | null>(null)
   const [chromeHeight, setChromeHeight] = useState<number | null>(null)
+  const titleId = useId()
+  const descId = useId()
+  const stackId = useId()
+
   useLayoutEffect(() => {
     if (!open) return
     const measure = () => {
@@ -101,15 +109,81 @@ function DialogShell({
     return () => observer.disconnect()
   }, [open, headerExtra, footer])
 
-  return (
-    <GlassDialog open={open} onOpenChange={onOpenChange}>
-      <GlassDialogContent className={widthClass}>
+  // Escape closes the topmost dialog; body scroll is locked while any
+  // dialog is open; focus moves into the pane on open and back on close.
+  useEffect(() => {
+    if (!open) return
+    dialogStack.push(stackId)
+    scrollLockCount += 1
+    document.body.style.overflow = 'hidden'
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    paneRef.current?.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (dialogStack[dialogStack.length - 1] !== stackId) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onOpenChange(false)
+      } else if (event.key === 'Tab' && paneRef.current) {
+        const focusables = Array.from(
+          paneRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement)
+        if (focusables.length === 0) return
+        const first = focusables[0]
+        const last = focusables[focusables.length - 1]
+        if (
+          event.shiftKey &&
+          (document.activeElement === first || document.activeElement === paneRef.current)
+        ) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      const index = dialogStack.indexOf(stackId)
+      if (index >= 0) dialogStack.splice(index, 1)
+      scrollLockCount = Math.max(0, scrollLockCount - 1)
+      if (scrollLockCount === 0) document.body.style.overflow = ''
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true })
+    }
+  }, [open, onOpenChange, stackId])
+
+  if (!open) return null
+
+  return createPortal(
+    <div
+      className="dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onOpenChange(false)
+      }}
+    >
+      <div
+        ref={paneRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descId : undefined}
+        tabIndex={-1}
+        className={`dialog-pane ${widthClass}`}
+      >
         <div ref={headerRef} className="flex shrink-0 items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-bold tracking-[0.15em] text-ink3">{eyebrow}</p>
-            <GlassDialogTitle className="mt-1 text-xl! leading-tight!">{title}</GlassDialogTitle>
+            <h2 id={titleId} className="mt-1 text-xl leading-tight font-semibold text-ink">
+              {title}
+            </h2>
             {description && (
-              <GlassDialogDescription className="mt-1! text-sm!">{description}</GlassDialogDescription>
+              <p id={descId} className="mt-1 text-sm text-ink2">
+                {description}
+              </p>
             )}
           </div>
           <button
@@ -142,8 +216,9 @@ function DialogShell({
             {footer}
           </div>
         ) : null}
-      </GlassDialogContent>
-    </GlassDialog>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -493,7 +568,7 @@ export function SettingsDialog(props: {
     >
       <div className="flex flex-col gap-3 pb-1">
         <ToolCard eyebrow={t.viewMode} title={t.viewModeTitle} description={t.viewModeDesc}>
-          <GlassTabs
+          <SegmentedTabs
             aria-label={t.viewMode}
             size="lg"
             value={props.view}
@@ -509,7 +584,7 @@ export function SettingsDialog(props: {
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-ink2">{t.language}</span>
-              <GlassTabs
+              <SegmentedTabs
                 aria-label={t.language}
                 value={props.langPref}
                 onValueChange={props.onLangPref}
@@ -522,7 +597,7 @@ export function SettingsDialog(props: {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-sm font-medium text-ink2">{t.theme}</span>
-              <GlassTabs
+              <SegmentedTabs
                 aria-label={t.theme}
                 value={props.themePref}
                 onValueChange={props.onThemePref}
@@ -540,7 +615,7 @@ export function SettingsDialog(props: {
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs font-semibold text-ink2">{t.itemsLabel}</span>
-              <GlassInput
+              <PillInput
                 type="number"
                 inputMode="numeric"
                 min={1}
@@ -579,7 +654,7 @@ export function SettingsDialog(props: {
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex min-w-0 flex-col gap-1">
               <span className="text-xs font-semibold text-ink2">{t.budget}</span>
-              <GlassInput
+              <PillInput
                 type="number"
                 inputMode="numeric"
                 min={0}
@@ -793,7 +868,7 @@ export function BudgetAutoDialog(props: {
         <div className="grid min-w-0 grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-semibold text-ink2">{t.budget}</span>
-            <GlassInput
+            <PillInput
               type="number"
               inputMode="numeric"
               min={1}
@@ -808,7 +883,7 @@ export function BudgetAutoDialog(props: {
           </label>
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-xs font-semibold text-ink2">{t.itemsLabel}</span>
-            <GlassInput
+            <PillInput
               type="number"
               inputMode="numeric"
               min={1}
@@ -821,17 +896,17 @@ export function BudgetAutoDialog(props: {
               aria-label={t.itemsLabel}
             />
           </label>
-          <GlassSelect
+          <PillSelect
             label={t.source}
             value={source}
-            onValueChange={(v) => v && setSource(v)}
+            onValueChange={setSource}
             options={sourceOptions}
             className="w-full! min-w-0 max-w-full"
           />
-          <GlassSelect
+          <PillSelect
             label={t.priority}
             value={priority}
-            onValueChange={(v) => v && setPriority(v)}
+            onValueChange={setPriority}
             options={[
               { value: 'any', label: t.anyPriority },
               { value: 'high', label: t.highOnly },
@@ -1094,11 +1169,15 @@ export function DetailDialog(props: {
           style={{ animationDelay: '181ms' }}
         >
           <span className="text-xs text-ink3">{t.amazonFootnote}</span>
-          <GlassButton asChild material="tinted" className="bg-[#ff9900] text-black" icon={<ExternalIcon />}>
-            <a href={item.url} target="_blank" rel="noopener noreferrer">
-              {t.openAmazon}
-            </a>
-          </GlassButton>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pill-button pill-button-md border-transparent! bg-[#ff9900]! text-black!"
+          >
+            {t.openAmazon}
+            <ExternalIcon />
+          </a>
         </div>
       </div>
     </DialogShell>
@@ -1784,7 +1863,7 @@ export function BudgetPlanDialog(props: {
       <section className="frosted-panel rounded-3xl p-4">
         <SectionHeading eyebrow={t.savePlanEyebrow} title={t.savePlanTitle} />
         <div className="flex gap-2 max-[720px]:flex-col">
-          <GlassInput
+          <PillInput
             id="budget-plan-name"
             type="text"
             maxLength={80}
